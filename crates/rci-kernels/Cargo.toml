@@ -1,0 +1,21 @@
+[package]
+name = "rci-kernels"
+description = "Scalar reference operations for CPU inference."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+rci-quant = { path = "../rci-quant" }
+rci-attention = { path = "../rci-attention" }
+rci-tensor = { path = "../rci-tensor" }
+rci-hardware = { path = "../rci-hardware" }
+serde = { version = "1", features = ["derive"] }
+
+[dev-dependencies]
+serde_json = "1"

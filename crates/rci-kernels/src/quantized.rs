@@ -1,0 +1,220 @@
+use crate::{KernelError, registry::Request as FloatRequest, simd};
+use rci_quant::{QuantError, QuantFormat, QuantMatrix};
+use rci_tensor::{DType, TensorMetadata, TensorShape, TensorView, TensorViewMut};
+use serde::Serialize;
+
+pub const OUTPUT_TILE: usize = 16;
+
+pub enum Request<'a, 'data> {
+    Gemm {
+        weights: &'a QuantMatrix<'data>,
+        tokens: usize,
+        input: &'a [f32],
+        output: &'a mut [f32],
+    },
+    Gemv {
+        weights: &'a QuantMatrix<'data>,
+        input: &'a [f32],
+        output: &'a mut [f32],
+    },
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Fallback {
+    ScalarPolicy,
+    FeatureUnavailable,
+    SmallWorkload,
+    StorageFormat,
+    WorkspaceUnavailable,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct SelectionReport {
+    pub kernel_id: &'static str,
+    pub gguf_type_id: u32,
+    pub tokens: usize,
+    pub rows: usize,
+    pub columns: usize,
+    pub workspace_bytes: usize,
+    pub stack_payload_bytes: usize,
+    pub fallback: Option<Fallback>,
+}
+
+#[derive(Debug)]
+pub enum Error {
+    Cancelled,
+    Quant(QuantError),
+    Kernel(KernelError),
+    Tensor(rci_tensor::TensorError),
+}
+impl std::fmt::Display for Error {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Cancelled => formatter.write_str("quantized operation cancelled"),
+            Self::Quant(error) => error.fmt(formatter),
+            Self::Kernel(error) => error.fmt(formatter),
+            Self::Tensor(error) => error.fmt(formatter),
+        }
+    }
+}
+impl std::error::Error for Error {}
+impl From<QuantError> for Error {
+    fn from(error: QuantError) -> Self {
+        Self::Quant(error)
+    }
+}
+impl From<KernelError> for Error {
+    fn from(error: KernelError) -> Self {
+        Self::Kernel(error)
+    }
+}
+impl From<rci_tensor::TensorError> for Error {
+    fn from(error: rci_tensor::TensorError) -> Self {
+        Self::Tensor(error)
+    }
+}
+
+pub fn workspace_elements(tokens: usize, columns: usize) -> Option<usize> {
+    columns.checked_add(tokens)?.checked_mul(OUTPUT_TILE)
+}
+
+fn metadata(dimensions: &[usize]) -> Result<TensorMetadata, rci_tensor::TensorError> {
+    TensorMetadata::contiguous(DType::F32, TensorShape::new(dimensions)?)
+}
+
+pub fn run(
+    request: Request<'_, '_>,
+    workspace: &mut [f32],
+    optimized: bool,
+) -> Result<SelectionReport, Error> {
+    run_with_capabilities(request, workspace, optimized, true, &|| false)
+}
+
+pub(crate) fn run_with_capabilities(
+    request: Request<'_, '_>,
+    workspace: &mut [f32],
+    optimized: bool,
+    feature_usable: bool,
+    cancelled: &dyn Fn() -> bool,
+) -> Result<SelectionReport, Error> {
+    let (weights, tokens, input, output) = match request {
+        Request::Gemm {
+            weights,
+            tokens,
+            input,
+            output,
+        } => (weights, tokens, input, output),
+        Request::Gemv {
+            weights,
+            input,
+            output,
+        } => (weights, 1, input, output),
+    };
+    let columns = weights.columns();
+    let rows = weights.rows();
+    let expected_input = tokens.checked_mul(columns).ok_or(QuantError::Overflow)?;
+    let expected_output = tokens.checked_mul(rows).ok_or(QuantError::Overflow)?;
+    if input.len() != expected_input {
+        return Err(QuantError::Length {
+            expected: expected_input,
+            actual: input.len(),
+        }
+        .into());
+    }
+    if output.len() != expected_output {
+        return Err(QuantError::Length {
+            expected: expected_output,
+            actual: output.len(),
+        }
+        .into());
+    }
+    let required = workspace_elements(tokens, columns).ok_or(QuantError::Overflow)?;
+    let fallback = if !optimized {
+        Some(Fallback::ScalarPolicy)
+    } else if weights.format() == QuantFormat::BF16 {
+        Some(Fallback::StorageFormat)
+    } else if tokens < 4 || rows < 8 || columns < 32 {
+        Some(Fallback::SmallWorkload)
+    } else if !feature_usable || !simd::available() {
+        Some(Fallback::FeatureUnavailable)
+    } else if workspace.len() < required {
+        Some(Fallback::WorkspaceUnavailable)
+    } else {
+        None
+    };
+    let scalar_id = match weights.format() {
+        QuantFormat::Q4_0 => "scalar.q4_0.gemm",
+        QuantFormat::Q8_0 => "scalar.q8_0.gemm",
+        QuantFormat::BF16 => "scalar.bf16.gemm",
+    };
+    let mut report = SelectionReport {
+        kernel_id: scalar_id,
+        gguf_type_id: weights.format().gguf_type_id(),
+        tokens,
+        rows,
+        columns,
+        workspace_bytes: 0,
+        stack_payload_bytes: 0,
+        fallback,
+    };
+    if fallback.is_some() {
+        if cancelled() {
+            return Err(Error::Cancelled);
+        }
+        if rows == 0 {
+            weights.gemm(tokens, input, output)?;
+        } else {
+            for (token, row) in output.chunks_exact_mut(rows).enumerate() {
+                if cancelled() {
+                    return Err(Error::Cancelled);
+                }
+                weights.gemv(&input[token * columns..(token + 1) * columns], row)?;
+            }
+        }
+        return Ok(report);
+    }
+    let (packed, tile_output) = workspace[..required].split_at_mut(columns * OUTPUT_TILE);
+    let input_view = TensorView::new(input, metadata(&[tokens, columns])?)?;
+    let mut decoded = [0.; 32];
+    for start_row in (0..rows).step_by(OUTPUT_TILE) {
+        if cancelled() {
+            return Err(Error::Cancelled);
+        }
+        let tile_rows = (rows - start_row).min(OUTPUT_TILE);
+        for local_row in 0..tile_rows {
+            for block in 0..columns / 32 {
+                weights.decode_block(start_row + local_row, block, &mut decoded)?;
+                for (element, &value) in decoded.iter().enumerate() {
+                    packed[(block * 32 + element) * tile_rows + local_row] = value;
+                }
+            }
+        }
+        let packed_view = TensorView::new(
+            &packed[..columns * tile_rows],
+            metadata(&[columns, tile_rows])?,
+        )?;
+        let mut output_view = TensorViewMut::new(
+            &mut tile_output[..tokens * tile_rows],
+            metadata(&[tokens, tile_rows])?,
+        )?;
+        simd::run_packed(FloatRequest::Gemm {
+            a: &input_view,
+            b: &packed_view,
+            out: &mut output_view,
+        })?;
+        for token in 0..tokens {
+            output[token * rows + start_row..token * rows + start_row + tile_rows]
+                .copy_from_slice(&tile_output[token * tile_rows..(token + 1) * tile_rows]);
+        }
+    }
+    report.kernel_id = match (cfg!(target_arch = "x86_64"), weights.format()) {
+        (true, QuantFormat::Q4_0) => "avx2.q4_0.gemm_tiled",
+        (true, _) => "avx2.q8_0.gemm_tiled",
+        (false, QuantFormat::Q4_0) => "neon.q4_0.gemm_tiled",
+        (false, _) => "neon.q8_0.gemm_tiled",
+    };
+    report.workspace_bytes = required * std::mem::size_of::<f32>();
+    report.stack_payload_bytes = simd::PACKED_STACK_BYTES + 32 * std::mem::size_of::<f32>();
+    Ok(report)
+}

@@ -1,0 +1,15 @@
+# Candidate Rust API baseline
+
+These files are retained as the historical v1 baseline. V2 native target
+snapshots must be explicitly reviewed into `docs/api-v2`; CI does not silently
+replace or accept the v1 signatures. A missing v2 baseline deliberately blocks
+release API acceptance while still retaining the generated candidate artifact.
+
+The two target directories contain all thirteen public library inventories.
+`manifest.json` records the initial completed capture and per-file hashes;
+`checkpoint-identities.json` pins semantic checkpoint IDs independently of API
+signatures. See the [review decisions and reproduction](../API_REVIEW.md).
+
+This baseline supports release review; it does not itself declare the provisional
+workspace stable. CI compares new output with these files, retaining auto traits
+and derived implementations. Do not replace these files merely to make CI green.

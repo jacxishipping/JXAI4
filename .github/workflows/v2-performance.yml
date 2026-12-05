@@ -1,0 +1,54 @@
+name: V2 controlled native qualification
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  qualify:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [X64, ARM64]
+    runs-on: [self-hosted, linux, '${{ matrix.runner }}', rci-v2-qualified]
+    timeout-minutes: 2880
+    env:
+      CARGO_INCREMENTAL: '0'
+      CORPUS_MANIFEST: '${{ vars.RCI_V2_CORPUS_MANIFEST }}'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: candidate
+      - uses: actions/checkout@v4
+        with:
+          ref: bac79680ae7049f9cc230726d975fe25ef29f07e
+          path: baseline
+      - name: Build unchanged baseline adapter
+        run: |
+          rustup toolchain install 1.85.0 --profile minimal
+          python3 candidate/scripts/prepare_v2_baseline.py --baseline-root "$GITHUB_WORKSPACE/baseline" --output-directory "$RUNNER_TEMP/v2-baseline-$GITHUB_RUN_ID"
+          cargo +1.85.0 build --release --locked --manifest-path "$RUNNER_TEMP/v2-baseline-$GITHUB_RUN_ID/Cargo.toml"
+      - name: Validate and build candidate
+        working-directory: candidate
+        run: |
+          cargo +1.85.0 fmt --all --check
+          cargo +1.85.0 clippy --workspace --all-targets --features rci-bench/v2 --locked -- -D warnings
+          cargo +1.85.0 test --workspace --features rci-bench/v2 --locked
+          python3 -m unittest discover -s scripts -p 'test_*.py'
+          cargo +1.85.0 build --release -p rci-bench --example v2-prefill --features v2 --locked
+      - name: Collect alternating native process rounds
+        run: |
+          test -n "$CORPUS_MANIFEST"
+          python3 candidate/scripts/qualify_v2_performance.py \
+            --baseline-root "$GITHUB_WORKSPACE/baseline" --candidate-root "$GITHUB_WORKSPACE/candidate" \
+            --baseline-binary "$RUNNER_TEMP/v2-baseline-$GITHUB_RUN_ID/target/release/rci-v1-prefill-adapter" \
+            --candidate-binary "$GITHUB_WORKSPACE/candidate/target/release/examples/v2-prefill" \
+            --corpus-manifest "$CORPUS_MANIFEST" --output-directory "$RUNNER_TEMP/v2-evidence-$GITHUB_RUN_ID"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v2-performance-${{ matrix.runner }}
+          path: ${{ runner.temp }}/v2-evidence-${{ github.run_id }}
+          if-no-files-found: error
