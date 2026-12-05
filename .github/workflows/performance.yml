@@ -10,8 +10,11 @@ on:
       - '.cargo/**'
       - 'scripts/track_performance.py'
       - 'scripts/test_track_performance.py'
+      - 'scripts/select_performance_baseline.py'
+      - 'scripts/test_select_performance_baseline.py'
       - '.github/workflows/performance.yml'
       - '.github/performance-baseline.txt'
+      - '.github/performance-baseline-repository.txt'
   pull_request:
     paths:
       - 'crates/**'
@@ -21,12 +24,19 @@ on:
       - '.cargo/**'
       - 'scripts/track_performance.py'
       - 'scripts/test_track_performance.py'
+      - 'scripts/select_performance_baseline.py'
+      - 'scripts/test_select_performance_baseline.py'
       - '.github/workflows/performance.yml'
       - '.github/performance-baseline.txt'
+      - '.github/performance-baseline-repository.txt'
   workflow_dispatch:
     inputs:
       baseline:
-        description: 'Optional full baseline commit SHA; default is candidate parent'
+        description: 'Optional full baseline SHA; default is parent or explicit imported-root bootstrap'
+        required: false
+        type: string
+      baseline_repository:
+        description: 'Optional owner/repository containing an explicitly requested baseline SHA'
         required: false
         type: string
 
@@ -52,18 +62,18 @@ jobs:
         working-directory: candidate
         env:
           REQUESTED_BASE: ${{ inputs.baseline || github.event.pull_request.base.sha || github.event.before }}
+          REQUESTED_REPOSITORY: ${{ inputs.baseline_repository }}
         shell: bash
         run: |
           set -euo pipefail
-          baseline="$REQUESTED_BASE"
-          if [[ -z "$baseline" || "$baseline" == 0000000000000000000000000000000000000000 ]]; then
-            baseline=$(git rev-parse HEAD^)
-          fi
-          [[ "$baseline" =~ ^[0-9a-f]{40}$ ]] || { echo 'A full baseline SHA is required'; exit 1; }
-          echo "sha=$baseline" >> "$GITHUB_OUTPUT"
+          python3 -m unittest discover -s scripts -p test_select_performance_baseline.py
+          python3 scripts/select_performance_baseline.py --candidate-root . \
+            --requested-base "$REQUESTED_BASE" --requested-repository "$REQUESTED_REPOSITORY" \
+            --repository "$GITHUB_REPOSITORY" --github-output "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
         with:
           ref: ${{ steps.baseline.outputs.sha }}
+          repository: ${{ steps.baseline.outputs.repository }}
           path: baseline
       - name: Check whether the PR base predates this benchmark
         id: support
@@ -74,8 +84,11 @@ jobs:
           set -euo pipefail
           if [[ "$EVENT_NAME" == pull_request && ! -f baseline/crates/rci-bench/examples/compare-packed-gemm.rs ]]; then
             bootstrap=$(cat candidate/.github/performance-baseline.txt)
+            repository=$(cat candidate/.github/performance-baseline-repository.txt)
             [[ "$bootstrap" =~ ^[0-9a-f]{40}$ ]]
+            [[ "$repository" =~ ^[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9_.-]+$ ]]
             echo "bootstrap=$bootstrap" >> "$GITHUB_OUTPUT"
+            echo "repository=$repository" >> "$GITHUB_OUTPUT"
             echo "::warning::PR base predates this benchmark. Comparing explicit qualified bootstrap $bootstrap; no performance comparison to the PR base is claimed."
           fi
       - name: Check out the explicit qualified bootstrap when needed
@@ -83,6 +96,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: ${{ steps.support.outputs.bootstrap }}
+          repository: ${{ steps.support.outputs.repository }}
           path: baseline
       - name: Install candidate compiler for both revisions
         working-directory: candidate
@@ -131,18 +145,23 @@ jobs:
         if: always()
         env:
           REQUESTED_BASE: ${{ steps.baseline.outputs.sha }}
-          BOOTSTRAP: ${{ steps.support.outputs.bootstrap }}
+          SELECTED_REPOSITORY: ${{ steps.support.outputs.repository || steps.baseline.outputs.repository }}
+          BOOTSTRAP: ${{ steps.support.outputs.bootstrap || steps.baseline.outputs.qualified_bootstrap }}
+          SELECTION_REASON: ${{ steps.support.outputs.bootstrap != '' && 'PR base lacks the benchmark; explicit qualified bootstrap used. No comparison to PR base.' || steps.baseline.outputs.reason }}
           EVENT_NAME: ${{ github.event_name }}
         run: |
           mkdir -p performance-evidence
           python3 - <<'PY'
           import json, os, pathlib, subprocess
-          actual = subprocess.check_output(['git', '-C', 'baseline', 'rev-parse', 'HEAD'], text=True).strip()
-          report = dict(schema_version=1, event=os.environ['EVENT_NAME'],
+          selected = subprocess.run(['git', '-C', 'baseline', 'rev-parse', 'HEAD'], text=True,
+                                    capture_output=True)
+          actual = selected.stdout.strip() if selected.returncode == 0 else None
+          report = dict(schema_version=2, event=os.environ['EVENT_NAME'],
                         requested_baseline=os.environ['REQUESTED_BASE'], selected_baseline=actual,
+                        selected_repository=os.environ['SELECTED_REPOSITORY'],
                         qualified_bootstrap=os.environ['BOOTSTRAP'] or None,
-                        reason=('PR base lacks the benchmark; explicit qualified bootstrap used. No comparison to PR base.'
-                                if os.environ['BOOTSTRAP'] else 'Requested event/manual baseline.'))
+                        checkout_status='complete' if actual else 'incomplete',
+                        reason=os.environ['SELECTION_REASON'])
           pathlib.Path('performance-evidence/baseline-selection.json').write_text(json.dumps(report, indent=2) + '\n')
           PY
       - uses: actions/upload-artifact@v4

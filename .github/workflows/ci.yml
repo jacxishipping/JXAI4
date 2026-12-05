@@ -20,14 +20,14 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install pinned toolchain
         run: rustup show active-toolchain
-      - run: cargo check --workspace --locked
+      - run: cargo check --workspace --all-targets --features rci-bench/v2 --locked
       - run: cargo fmt --all --check
-      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
-      - run: cargo test --workspace --locked
-      - name: Corpus preparation integrity tests
+      - run: cargo clippy --workspace --all-targets --features rci-bench/v2 --locked -- -D warnings
+      - run: cargo test --workspace --features rci-bench/v2 --locked
+      - name: Python tooling and qualification policy tests
         run: python3 -m unittest discover -s scripts -p 'test_*.py'
       - run: cargo bench -p rci-bench --bench scalar --locked -- --test
-      - run: cargo build --workspace --release --locked
+      - run: cargo build --workspace --release --features rci-bench/v2 --locked
       - name: Native packed GEMM measurements
         run: |
           lscpu --json > "$RUNNER_TEMP/packed-gemm-cpu.json"

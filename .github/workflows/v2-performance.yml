@@ -23,6 +23,7 @@ jobs:
           path: candidate
       - uses: actions/checkout@v4
         with:
+          repository: jacxishipping/JXAI2
           ref: bac79680ae7049f9cc230726d975fe25ef29f07e
           path: baseline
       - name: Build unchanged baseline adapter
