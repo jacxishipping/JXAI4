@@ -1,0 +1,105 @@
+pub mod rci_scheduler
+pub enum rci_scheduler::ComputeError
+pub rci_scheduler::ComputeError::AllocationFailed
+pub rci_scheduler::ComputeError::InvalidShape
+pub rci_scheduler::ComputeError::InvalidThreadCount
+pub rci_scheduler::ComputeError::Poisoned
+pub rci_scheduler::ComputeError::ScratchBudgetExceeded
+pub rci_scheduler::ComputeError::WorkerPanicked
+pub rci_scheduler::ComputeError::WorkerSpawn
+impl core::clone::Clone for rci_scheduler::ComputeError
+pub fn rci_scheduler::ComputeError::clone(&self) -> rci_scheduler::ComputeError
+impl core::cmp::Eq for rci_scheduler::ComputeError
+impl core::cmp::PartialEq for rci_scheduler::ComputeError
+pub fn rci_scheduler::ComputeError::eq(&self, other: &rci_scheduler::ComputeError) -> bool
+impl core::error::Error for rci_scheduler::ComputeError
+impl core::fmt::Debug for rci_scheduler::ComputeError
+pub fn rci_scheduler::ComputeError::fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for rci_scheduler::ComputeError
+pub fn rci_scheduler::ComputeError::fmt(&self, formatter: &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for rci_scheduler::ComputeError
+impl core::marker::StructuralPartialEq for rci_scheduler::ComputeError
+impl core::marker::Freeze for rci_scheduler::ComputeError
+impl core::marker::Send for rci_scheduler::ComputeError
+impl core::marker::Sync for rci_scheduler::ComputeError
+impl core::marker::Unpin for rci_scheduler::ComputeError
+impl core::panic::unwind_safe::RefUnwindSafe for rci_scheduler::ComputeError
+impl core::panic::unwind_safe::UnwindSafe for rci_scheduler::ComputeError
+pub enum rci_scheduler::ExecutionError<Error>
+pub rci_scheduler::ExecutionError::Executor(rci_scheduler::ComputeError)
+pub rci_scheduler::ExecutionError::Operation(Error)
+impl<Error: core::fmt::Debug> core::fmt::Debug for rci_scheduler::ExecutionError<Error>
+pub fn rci_scheduler::ExecutionError<Error>::fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<Error> core::marker::Freeze for rci_scheduler::ExecutionError<Error> where Error: core::marker::Freeze
+impl<Error> core::marker::Send for rci_scheduler::ExecutionError<Error> where Error: core::marker::Send
+impl<Error> core::marker::Sync for rci_scheduler::ExecutionError<Error> where Error: core::marker::Sync
+impl<Error> core::marker::Unpin for rci_scheduler::ExecutionError<Error> where Error: core::marker::Unpin
+impl<Error> core::panic::unwind_safe::RefUnwindSafe for rci_scheduler::ExecutionError<Error> where Error: core::panic::unwind_safe::RefUnwindSafe
+impl<Error> core::panic::unwind_safe::UnwindSafe for rci_scheduler::ExecutionError<Error> where Error: core::panic::unwind_safe::UnwindSafe
+pub enum rci_scheduler::KernelPolicy
+pub rci_scheduler::KernelPolicy::Auto
+pub rci_scheduler::KernelPolicy::Scalar
+impl core::clone::Clone for rci_scheduler::KernelPolicy
+pub fn rci_scheduler::KernelPolicy::clone(&self) -> rci_scheduler::KernelPolicy
+impl core::cmp::Eq for rci_scheduler::KernelPolicy
+impl core::cmp::PartialEq for rci_scheduler::KernelPolicy
+pub fn rci_scheduler::KernelPolicy::eq(&self, other: &rci_scheduler::KernelPolicy) -> bool
+impl core::fmt::Debug for rci_scheduler::KernelPolicy
+pub fn rci_scheduler::KernelPolicy::fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for rci_scheduler::KernelPolicy
+impl core::marker::StructuralPartialEq for rci_scheduler::KernelPolicy
+impl core::marker::Freeze for rci_scheduler::KernelPolicy
+impl core::marker::Send for rci_scheduler::KernelPolicy
+impl core::marker::Sync for rci_scheduler::KernelPolicy
+impl core::marker::Unpin for rci_scheduler::KernelPolicy
+impl core::panic::unwind_safe::RefUnwindSafe for rci_scheduler::KernelPolicy
+impl core::panic::unwind_safe::UnwindSafe for rci_scheduler::KernelPolicy
+pub struct rci_scheduler::ComputeConfig
+pub rci_scheduler::ComputeConfig::kernel_policy: rci_scheduler::KernelPolicy
+pub rci_scheduler::ComputeConfig::scratch_bytes: usize
+pub rci_scheduler::ComputeConfig::threads: usize
+impl core::clone::Clone for rci_scheduler::ComputeConfig
+pub fn rci_scheduler::ComputeConfig::clone(&self) -> rci_scheduler::ComputeConfig
+impl core::default::Default for rci_scheduler::ComputeConfig
+pub fn rci_scheduler::ComputeConfig::default() -> Self
+impl core::fmt::Debug for rci_scheduler::ComputeConfig
+pub fn rci_scheduler::ComputeConfig::fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for rci_scheduler::ComputeConfig
+impl core::marker::Freeze for rci_scheduler::ComputeConfig
+impl core::marker::Send for rci_scheduler::ComputeConfig
+impl core::marker::Sync for rci_scheduler::ComputeConfig
+impl core::marker::Unpin for rci_scheduler::ComputeConfig
+impl core::panic::unwind_safe::RefUnwindSafe for rci_scheduler::ComputeConfig
+impl core::panic::unwind_safe::UnwindSafe for rci_scheduler::ComputeConfig
+pub struct rci_scheduler::ComputeContext
+impl rci_scheduler::ComputeContext
+pub fn rci_scheduler::ComputeContext::config(&self) -> rci_scheduler::ComputeConfig
+pub fn rci_scheduler::ComputeContext::execute_rows<Value: core::marker::Send, Error: core::marker::Send, Function>(&self, output: &mut [Value], row_width: usize, minimum_rows_per_task: usize, workspace_per_worker: usize, function: Function) -> core::result::Result<rci_scheduler::ExecutionStats, rci_scheduler::ExecutionError<Error>> where Function: core::ops::function::Fn(usize, &mut [Value], &mut [f32]) -> core::result::Result<(), Error> + core::marker::Sync
+pub fn rci_scheduler::ComputeContext::new(config: rci_scheduler::ComputeConfig) -> core::result::Result<Self, rci_scheduler::ComputeError>
+pub fn rci_scheduler::ComputeContext::retained_workspace_bytes(&self) -> usize
+impl core::default::Default for rci_scheduler::ComputeContext
+pub fn rci_scheduler::ComputeContext::default() -> Self
+impl core::fmt::Debug for rci_scheduler::ComputeContext
+pub fn rci_scheduler::ComputeContext::fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl !core::marker::Freeze for rci_scheduler::ComputeContext
+impl core::marker::Send for rci_scheduler::ComputeContext
+impl core::marker::Sync for rci_scheduler::ComputeContext
+impl core::marker::Unpin for rci_scheduler::ComputeContext
+impl core::panic::unwind_safe::RefUnwindSafe for rci_scheduler::ComputeContext
+impl core::panic::unwind_safe::UnwindSafe for rci_scheduler::ComputeContext
+pub struct rci_scheduler::ExecutionStats
+pub rci_scheduler::ExecutionStats::effective_threads: usize
+pub rci_scheduler::ExecutionStats::requested_threads: usize
+pub rci_scheduler::ExecutionStats::retained_workspace_bytes: usize
+pub rci_scheduler::ExecutionStats::workspace_bytes: usize
+impl core::clone::Clone for rci_scheduler::ExecutionStats
+pub fn rci_scheduler::ExecutionStats::clone(&self) -> rci_scheduler::ExecutionStats
+impl core::fmt::Debug for rci_scheduler::ExecutionStats
+pub fn rci_scheduler::ExecutionStats::fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for rci_scheduler::ExecutionStats
+impl core::marker::Freeze for rci_scheduler::ExecutionStats
+impl core::marker::Send for rci_scheduler::ExecutionStats
+impl core::marker::Sync for rci_scheduler::ExecutionStats
+impl core::marker::Unpin for rci_scheduler::ExecutionStats
+impl core::panic::unwind_safe::RefUnwindSafe for rci_scheduler::ExecutionStats
+impl core::panic::unwind_safe::UnwindSafe for rci_scheduler::ExecutionStats
