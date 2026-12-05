@@ -1,0 +1,121 @@
+name: Verify and publish qualified v2 source SDK
+
+on:
+  workflow_dispatch:
+    inputs:
+      candidate_sha:
+        description: 'Exact qualified 40-character candidate commit SHA'
+        required: true
+        type: string
+      evidence_run_id:
+        description: 'Successful same-commit manual run containing v2-release-evidence-<SHA>'
+        required: true
+        type: string
+      publish:
+        description: 'Publish after verification and protected v2-release environment approval'
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: publish-source-v2
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      CANDIDATE: ${{ inputs.candidate_sha }}
+      EVIDENCE_RUN: ${{ inputs.evidence_run_id }}
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - name: Validate exact candidate and evidence run inputs
+        run: |
+          echo "EVIDENCE_DIRECTORY=$RUNNER_TEMP/v2-release-evidence" >> "$GITHUB_ENV"
+          echo "PREPARED_DIRECTORY=$RUNNER_TEMP/v2-prepared-release" >> "$GITHUB_ENV"
+          echo "CARGO_TARGET_DIR=$RUNNER_TEMP/v2-release-doc-build" >> "$GITHUB_ENV"
+          python3 - <<'PY'
+          import os, re
+          assert re.fullmatch(r'[0-9a-f]{40}', os.environ['CANDIDATE']), 'Exact candidate SHA required'
+          assert re.fullmatch(r'[0-9]+', os.environ['EVIDENCE_RUN']), 'Numeric evidence run ID required'
+          PY
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.candidate_sha }}
+      - name: Require environment reviewers and branch restrictions for publication
+        if: inputs.publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import os, sys
+          sys.path.insert(0, 'scripts')
+          from publish_v2_release import api, validate_environment
+          validate_environment(api(os.environ['GITHUB_REPOSITORY'], 'environments/v2-release'))
+          PY
+      - name: Download a successful trusted same-candidate evidence bundle
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import json, os, subprocess
+          repository, run_id = os.environ['GITHUB_REPOSITORY'], os.environ['EVIDENCE_RUN']
+          run = json.loads(subprocess.check_output(['gh', 'api', f'repos/{repository}/actions/runs/{run_id}']))
+          assert run['head_sha'] == os.environ['CANDIDATE'], 'Evidence run belongs to another commit'
+          assert run['head_repository']['full_name'] == repository, 'Foreign evidence repository'
+          assert run['event'] == 'workflow_dispatch' and run['conclusion'] == 'success', 'Untrusted or unsuccessful evidence run'
+          subprocess.run(['gh', 'run', 'download', run_id, '--repo', repository,
+                          '--name', 'v2-release-evidence-' + os.environ['CANDIDATE'],
+                          '--dir', os.environ['EVIDENCE_DIRECTORY']], check=True)
+          PY
+      - name: Test publication policy and build candidate API documentation
+        run: |
+          rustup toolchain install 1.85.0 --profile minimal
+          python3 -m unittest discover -s scripts -p 'test_*.py'
+          RUSTDOCFLAGS='-D warnings' cargo +1.85.0 doc --workspace --no-deps --locked
+      - name: Revalidate every gate and prepare checksum-bound source assets
+        run: |
+          python3 scripts/prepare_v2_release.py --candidate-root "$GITHUB_WORKSPACE" \
+            --evidence-directory "$EVIDENCE_DIRECTORY" --api-docs-directory "$CARGO_TARGET_DIR/doc" \
+            --output-directory "$PREPARED_DIRECTORY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: v2-prepared-source-${{ inputs.candidate_sha }}
+          path: |
+            ${{ runner.temp }}/v2-prepared-release/assets/
+            ${{ runner.temp }}/v2-prepared-release/RELEASE_NOTES.md
+          if-no-files-found: error
+
+  publish:
+    if: inputs.publish
+    needs: prepare
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    environment: v2-release
+    permissions:
+      contents: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.candidate_sha }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: v2-prepared-source-${{ inputs.candidate_sha }}
+          path: ${{ runner.temp }}/v2-prepared-release
+      - name: Publish without clobbering and verify every downloaded asset
+        run: |
+          python3 scripts/publish_v2_release.py --candidate-root "$GITHUB_WORKSPACE" \
+            --prepared-directory "$RUNNER_TEMP/v2-prepared-release" --repository "$GITHUB_REPOSITORY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v2-publication-verification-${{ inputs.candidate_sha }}
+          path: ${{ runner.temp }}/v2-prepared-release/publication-verification.json
+          if-no-files-found: warn
