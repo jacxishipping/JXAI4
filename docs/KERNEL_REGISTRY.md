@@ -53,8 +53,12 @@ fallback for valid FP32 requests in the built-in registry. Malformed requests
 return typed errors, rather than being made valid by fallback.
 
 The default registry adds AVX2 candidates on x86-64 and NEON candidates on
-AArch64 for seven contiguous FP32 operations. These implementations have actual
-compiled entry points, separate checked wrappers and differential tests.
+AArch64 for seven contiguous FP32 operations. Compressed-weight kernels are
+dispatched by the quantized module and report their ids in `SelectionReport`
+instead; they are not registry descriptors, so this count does not include
+`avx2.q8_0.gemv` or `neon.q8_0.gemv` (see [SIMD_KERNELS.md](SIMD_KERNELS.md)).
+The FP32 implementations have actual compiled entry points, separate checked
+wrappers and differential tests.
 `KernelRegistry::scalar()` forces the scalar references for oracles/baselines.
 See [SIMD_KERNELS.md](SIMD_KERNELS.md) for exact operations, numerical reduction
 contracts, unsafe review and available measurement/native hardware evidence.

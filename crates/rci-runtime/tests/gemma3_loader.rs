@@ -349,7 +349,17 @@ fn rectangular_hybrid_gemma_matches_independent_f64_for_all_formats_chunks_and_c
                 decoder.reset().unwrap();
                 assert!(decoder.is_empty());
                 let first = decoder.step(&ids[..1]).unwrap();
-                assert_eq!(first.logits.as_slice(), &actual[..7]);
+                // A single-token step is routed to the SIMD GEMV, which sums in
+                // lane order rather than the scalar reference's increasing order.
+                // Logit agreement is therefore checked within tolerance, not by
+                // exact bits (TEST_PLAN.md section 3); the batched path above
+                // already bounds the same values against an f64 oracle.
+                for (&a, &b) in first.logits.as_slice().iter().zip(&actual[..7]) {
+                    assert!(
+                        (f64::from(a) - f64::from(b)).abs() <= 2e-6 * (1. + f64::from(b.abs())),
+                        "{a} != {b}"
+                    );
+                }
             }
         }
     }

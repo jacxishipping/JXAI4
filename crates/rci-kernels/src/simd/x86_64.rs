@@ -164,3 +164,55 @@ pub(super) unsafe fn gemm_packed_tile(
         _mm256_storeu_ps(sums.as_mut_ptr().add(7 * LANES), c31);
     }
 }
+
+/// Q8_0 block constants: 32 signed bytes plus one FP16 scale, no padding.
+const Q8_BLOCK: usize = 32;
+const Q8_BLOCK_BYTES: usize = 34;
+
+/// Dot one compressed Q8_0 row with FP32 activations.
+///
+/// Arithmetic contract, chosen to stay within SIMD agreement bounds while
+/// avoiding 32 wasted decodes per activation vector:
+/// - each block's 32 quantized integers are widened exactly to FP32,
+/// - the block scale `d` is applied to each widened value before multiplying,
+///   exactly as the scalar expression `(q*d)*a` does,
+/// - partial sums accumulate in FP32 lane order.
+///
+/// Only the summation order differs from the scalar reference: lane-wise rather
+/// than increasing index. Callers compare within the documented tolerance.
+#[target_feature(enable = "avx2")]
+pub(super) unsafe fn q8_row_dot(payload: &[u8], activations: &[f32]) -> f32 {
+    // SAFETY: caller supplies one validated row payload of whole 34-byte Q8_0
+    // blocks and an activation slice of equal element count. Guarded 8-lane
+    // chunks provably stay inside both allocations. `_mm256_cvtepi8_epi32`
+    // reads exactly 8 bytes. Scale widening is exact and reads 2 bytes. No
+    // pointer escapes and no global state is touched.
+    unsafe {
+        debug_assert!(activations.len() % Q8_BLOCK == 0);
+        debug_assert_eq!(payload.len(), activations.len() / Q8_BLOCK * Q8_BLOCK_BYTES);
+        let mut total = _mm256_setzero_ps();
+        let blocks = activations.len() / Q8_BLOCK;
+        for block in 0..blocks {
+            let start = block * Q8_BLOCK_BYTES;
+            let d = rci_quant::half_to_f32(u16::from_le_bytes([
+                payload[start],
+                payload[start + 1],
+            ]));
+            let scale = _mm256_set1_ps(d);
+            let quants = payload.as_ptr().add(start + 2);
+            let acts = activations.as_ptr().add(block * Q8_BLOCK);
+            for chunk in 0..(Q8_BLOCK / LANES) {
+                let q8 = _mm_loadl_epi64(quants.add(chunk * LANES) as *const __m128i);
+                let widened = _mm256_cvtepi8_epi32(q8);
+                // Scale before multiplying, matching the scalar expression
+                // (q*d)*a element for element; only summation order differs.
+                let values = _mm256_mul_ps(_mm256_cvtepi32_ps(widened), scale);
+                let a = _mm256_loadu_ps(acts.add(chunk * LANES));
+                total = _mm256_add_ps(total, _mm256_mul_ps(values, a));
+            }
+        }
+        let mut lanes = [0f32; LANES];
+        _mm256_storeu_ps(lanes.as_mut_ptr(), total);
+        lanes.into_iter().sum::<f32>()
+    }
+}

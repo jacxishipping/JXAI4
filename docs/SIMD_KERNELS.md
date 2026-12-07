@@ -1,7 +1,7 @@
 # Contiguous FP32 AVX2 and NEON kernels
 
-`KernelRegistry::new()` registers eighteen scalar references plus eight native
-architecture SIMD candidates on x86-64 or AArch64. The optimized operations are
+`KernelRegistry::new()` registers eighteen scalar references plus eight contiguous
+native architecture SIMD candidates on x86-64 or AArch64. The optimized operations are
 Add, Multiply, Scale, Dot, GEMM, GEMV and AddRows. IDs are `avx2.f32.OP` or
 `neon.f32.OP`; successful dispatch reports establish which implementation ran.
 `KernelRegistry::scalar()` explicitly registers only references for numerical
@@ -19,6 +19,85 @@ overflow results need not match bit-for-bit. Finite differential tests use an
 absolute forward-error allowance proportional to K and sum of absolute products.
 Elementwise operations and GEMM match scalar results exactly in the exercised
 finite cases. IEEE NaN/infinity/signed-zero operations are not approximated.
+
+## Compressed Q8_0 GEMV
+
+`rci_kernels::simd::q8_row_dot` provides one compressed Q8_0 row dotted with
+FP32 activations, and `quantized::run` selects it as `avx2.q8_0.gemv` /
+`neon.q8_0.gemv` for one to three tokens on Q8_0 weights only; Q4_0 stays on the
+scalar reference.
+
+Before this path existed, `tokens < 4` took `Fallback::SmallWorkload` and ran the
+scalar reference: `weights.gemv` per token, which decodes every 32-value block
+through `decode_block` into a scratch array even though the activations reuse the
+same weights. That is the decode shape of every autoregressive step, so the
+slowest path was the one decode always took.
+
+The blocked GEMM is deliberately *not* used for these token counts. It packs a
+full `OUTPUT_TILE` (16) of rows before calling packed FP32 GEMM, so at `tokens=1`
+it does roughly 4-5x the necessary work; measured on this host it was slower than
+the scalar reference for the gate/up and down (4864x896, 896x4864) projections,
+so relaxing the guard is a regression rather than a fix.
+
+Arithmetic: 32 `i8` values are widened exactly to FP32 and multiplied by the
+block's FP16 scale *before* multiplying by the activation, matching the scalar
+expression `(q*d)*a` element for element. Only the summation order differs —
+lane-wise FP32 accumulators rather than one increasing-index sum — so results
+agree with the scalar reference within the documented reduction bound but are not
+bit-identical. Scale widening reuses `rci_quant::half_to_f32`, which is the same
+exact IEEE binary16 decoder the scalar path uses, so there is one scale decoder.
+
+No heap allocation, no retained packing and no threads. `q8_row_dot` revalidates
+whole 34-byte block alignment, payload length and feature usability before using
+intrinsics, so calling it directly cannot bypass the ISA check.
+
+Unlike the FP32 kernels, the compressed paths are not registry entries: the
+quantized dispatcher has always chosen its own implementation and reported a
+kernel id in `SelectionReport`. `avx2.q8_0.gemv` / `neon.q8_0.gemv` therefore do
+not appear in `KernelRegistry::descriptors()`, and kernel-registry counts do not
+include them. The id comes from `simd::q8_row_dot_id()`, next to the dispatch
+that selects the backend, so the reported id cannot name a backend that was not
+compiled in.
+
+Workspace accounting differs by path and the report says so explicitly: the
+blocked GEMM reports its packing workspace and stack payload, while the GEMV
+acquires nothing and reports zeros for both. A zero here means "no workspace
+required", not "not measured".
+
+Measured on 4 physical AMD EPYC-Turin cores, `--release`, Qwen2.5-0.5B Q8_0
+shapes. Per-operation figures came from a temporary profiling harness used during
+development and not committed, so they are indicative rather than reproducible;
+the end-to-end decode figures below are reproducible with `v2-prefill`. Neither
+is a qualified benchmark — `scripts/qualify_v2_performance.py` refuses this host
+(it requires at least 8 physical cores and 64 GiB), and see `docs/V2_STATUS.md`
+for what qualification still requires:
+
+| projection | tokens | before | after | kernel |
+|---|---|---|---|---|
+| q/k/v/o 896x896 | 1 | 0.63 ms | 0.05 ms | `avx2.q8_0.gemv` |
+| gate/up 4864x896 | 1 | 3.39 ms | 0.26 ms | `avx2.q8_0.gemv` |
+| down 896x4864 | 1 | 3.41 ms | 0.24 ms | `avx2.q8_0.gemv` |
+| lm_head 151936x896 | 1 | 106.4 ms | 11.4 ms | `avx2.q8_0.gemv` |
+| lm_head 151936x896 | 3 | 321.7 ms | 34.0 ms | `avx2.q8_0.gemv` |
+
+End to end via `v2-prefill --features v2`, one requested thread, AMD EPYC-Turin
+(4 physical / 8 logical cores), release profile, Qwen2.5-0.5B Q8_0
+(`ca59ca7f13d0e15a8cfa77bd17e65d24f6844b554a7b6c12e07a5f89ff76844e`), greedy
+decode over 16 steps after reset, best of 3 runs: 56.7 ms/step at 512 cached
+tokens (17.65 tok/s) and 88.3 ms/step at 2048 (11.32 tok/s), against
+400 ms/step (2.5 tok/s) and 435 ms/step (2.3 tok/s) before this change. Report:
+`target/benchmark-reports/v2-decode-gemv.json`, which records the build, host,
+CPU identity and prompt hashes.
+
+Prefill is unchanged by this change (8502 ms vs 8733 ms at 512 tokens, 66116 ms
+vs 67481 ms at 2048, inside run-to-run variance), so prefill remains the larger
+gap to the reference implementation and the subject of separate work.
+
+Pointwise FP32 operators and causal attention were also measured and are *not*
+decode bottlenecks at these shapes: rms_norm/swiglu/rope total ~0.035 ms per
+layer at one token and attention is 0.65 ms at 512 keys, against ~9-10 ms for the
+quantized projections alone. They remain scalar and are future work only if a
+profile shows otherwise.
 
 Runtime selection checks detected process-usable AVX2 or NEON, architecture and
 contiguous layouts. Missing, unknown or OS-disabled feature evidence rejects

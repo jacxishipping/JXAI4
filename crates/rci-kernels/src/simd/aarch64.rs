@@ -164,3 +164,53 @@ pub(super) unsafe fn gemm_packed_tile(
         vst1q_f32(sums.as_mut_ptr().add(7 * LANES), c31);
     }
 }
+
+const Q8_BLOCK: usize = 32;
+const Q8_BLOCK_BYTES: usize = 34;
+
+/// Dot one compressed Q8_0 row with FP32 activations. Same arithmetic contract
+/// as the x86_64 backend: exact integer widening, scale applied before multiply
+/// like the scalar expression, differing only in summation order.
+#[target_feature(enable = "neon")]
+pub(super) unsafe fn q8_row_dot(payload: &[u8], activations: &[f32]) -> f32 {
+    // SAFETY: caller supplies one validated row payload of whole 34-byte Q8_0
+    // blocks and an activation slice of equal element count. The quant loop
+    // strides 8 bytes over exactly 32 payload bytes per block (`vld1_s8` reads
+    // 8), so no load crosses the block payload; NEON is a 4-lane ISA, so each
+    // 8-byte load feeds two 4-lane halves. Activation loads are 4-lane and stay
+    // within the same 32-element block. The 2-byte scale read is exact. No
+    // pointer escapes and no global state is touched.
+    unsafe {
+        debug_assert!(activations.len() % Q8_BLOCK == 0);
+        debug_assert_eq!(payload.len(), activations.len() / Q8_BLOCK * Q8_BLOCK_BYTES);
+        let mut total = vdupq_n_f32(0.);
+        let blocks = activations.len() / Q8_BLOCK;
+        for block in 0..blocks {
+            let start = block * Q8_BLOCK_BYTES;
+            let d = rci_quant::half_to_f32(u16::from_le_bytes([
+                payload[start],
+                payload[start + 1],
+            ]));
+            let scale = vdupq_n_f32(d);
+            let quants = payload.as_ptr().add(start + 2);
+            let acts = activations.as_ptr().add(block * Q8_BLOCK);
+            // Eight 4-lane groups cover a 32-value block. Reading 8 bytes at a
+            // time keeps every load inside the block payload, which the earlier
+            // 4-element stride did not: it loaded 8 bytes at offset 28.
+            for chunk in 0..(Q8_BLOCK / 8) {
+                let narrow = vld1_s8(quants.add(chunk * 8) as *const i8);
+                let widened = vmovl_s8(narrow);
+                // Scale before multiplying, matching the scalar expression.
+                let lo = vmulq_f32(vcvtq_f32_s32(vmovl_s16(vget_low_s16(widened))), scale);
+                let hi = vmulq_f32(vcvtq_f32_s32(vmovl_s16(vget_high_s16(widened))), scale);
+                let a_lo = vld1q_f32(acts.add(chunk * 8));
+                let a_hi = vld1q_f32(acts.add(chunk * 8 + LANES));
+                total = vaddq_f32(total, vmulq_f32(lo, a_lo));
+                total = vaddq_f32(total, vmulq_f32(hi, a_hi));
+            }
+        }
+        let mut lanes = [0f32; LANES];
+        vst1q_f32(lanes.as_mut_ptr(), total);
+        lanes.into_iter().sum::<f32>()
+    }
+}

@@ -130,10 +130,21 @@ pub(crate) fn run_with_capabilities(
         .into());
     }
     let required = workspace_elements(tokens, columns).ok_or(QuantError::Overflow)?;
+    // Sub-tile token counts take the dedicated SIMD GEMV. The blocked GEMM packs
+    // a full OUTPUT_TILE of rows, so at tokens=1 it does 4-5x the necessary work;
+    // measured, that was slower than the scalar reference on the wide
+    // projections. Narrow the guard rather than widen the tile.
+    let gemv_eligible = optimized
+        && (1..4).contains(&tokens)
+        && weights.format() == QuantFormat::Q8_0
+        && rows >= 8
+        && columns >= 32;
     let fallback = if !optimized {
         Some(Fallback::ScalarPolicy)
     } else if weights.format() == QuantFormat::BF16 {
         Some(Fallback::StorageFormat)
+    } else if gemv_eligible && feature_usable && simd::available() {
+        None
     } else if tokens < 4 || rows < 8 || columns < 32 {
         Some(Fallback::SmallWorkload)
     } else if !feature_usable || !simd::available() {
@@ -172,6 +183,29 @@ pub(crate) fn run_with_capabilities(
                 weights.gemv(&input[token * columns..(token + 1) * columns], row)?;
             }
         }
+        return Ok(report);
+    }
+    if gemv_eligible {
+        // Under four tokens: one compressed pass over the weights per token.
+        // Packing a full OUTPUT_TILE of rows here would cost several times more.
+        if cancelled() {
+            return Err(Error::Cancelled);
+        }
+        for token in 0..tokens {
+            let activations = &input[token * columns..(token + 1) * columns];
+            let row_out = &mut output[token * rows..(token + 1) * rows];
+            for (row, value) in row_out.iter_mut().enumerate() {
+                if cancelled() {
+                    return Err(Error::Cancelled);
+                }
+                let payload = weights.row_payload(row)?;
+                *value = simd::q8_row_dot(payload, activations)?;
+            }
+        }
+        // Report the id from the same place dispatch chooses the backend.
+        report.kernel_id = simd::q8_row_dot_id().unwrap_or(scalar_id);
+        report.workspace_bytes = 0;
+        report.stack_payload_bytes = 0;
         return Ok(report);
     }
     let (packed, tile_output) = workspace[..required].split_at_mut(columns * OUTPUT_TILE);

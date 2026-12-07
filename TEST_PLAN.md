@@ -45,6 +45,11 @@
 
 Use operation-specific tolerances. Floating-point SIMD results may differ due to accumulation order. Do not require bitwise equality unless the operation is designed to be exact.
 
+Logit comparison across implementations that reassociate FP32 sums uses the
+relative bound `2e-6 * (1 + |reference|)` per element. This is a comparison
+allowance, not an accuracy claim: it is far tighter than any observed
+implementation difference and far looser than one FP32 ulp at unit magnitude.
+
 For quantized formats:
 - Verify exact block decoding.
 - Verify scale/minimum handling.

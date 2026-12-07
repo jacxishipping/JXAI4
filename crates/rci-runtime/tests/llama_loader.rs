@@ -296,7 +296,17 @@ fn q4_q8_gguf_matrices_stay_compressed_and_match_expanded_weights_including_tied
                     let a = actual.step(ids).unwrap();
                     let b = expected.step(ids).unwrap();
                     assert!(!a.quantized_reports.is_empty());
-                    assert_eq!(a.logits.as_slice(), b.logits.as_slice());
+                    // Compressed weights use the SIMD GEMV for sub-tile token
+                    // counts, while the expanded reference uses FP32 GEMM. They
+                    // decode identically but sum in different orders, so compare
+                    // within tolerance rather than by exact bits
+                    // (TEST_PLAN.md section 3).
+                    for (&x, &y) in a.logits.as_slice().iter().zip(b.logits.as_slice()) {
+                        assert!(
+                            (f64::from(x) - f64::from(y)).abs() <= 2e-6 * (1. + f64::from(y.abs())),
+                            "{x} != {y}"
+                        );
+                    }
                 }
             }
         }

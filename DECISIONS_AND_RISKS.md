@@ -16,6 +16,11 @@
 | ADR-010 | GPU out of scope | CPU-only project | Separate project scope approval |
 | ADR-011 | Rust source API compatibility; no stable foreign ABI | Library/SDK release policy | An explicit foreign ABI requirement |
 | ADR-012 | Apache-2.0 repository license, owner-approved 2026-12-04 | Owner selected the license proposed in the specification; root LICENSE and workspace metadata record it | Owner-approved licensing change; external assets keep their own licenses |
+| ADR-013 | Compressed Q8_0 decode uses a dedicated SIMD GEMV for 1–3 tokens; the blocked GEMM guard is not relaxed | Packing a full 16-row `OUTPUT_TILE` at one token does 4–5× unnecessary work and measured slower than the scalar reference on wide projections, so widening the guard would regress | A kernel that packs only the live rows, or a measured win from sub-tile blocking |
+| ADR-014 | Transcendental operators keep exact scalar `exp`/`sin_cos`; SIMD may vectorize only surrounding arithmetic | AVX2/NEON have no `exp`/`sin`/`cos`; approximating them would break the module's "no approximate transcendental functions" contract and the IEEE clause. SiLU/SwiGLU/softmax/RoPE therefore gain little and are not claimed as wins | An approved, documented approximation with measured error bounds |
+| ADR-015 | RoPE keeps f64 angle, sin and cos; vectorize only pair rotation and tail copy | `docs/SCALAR_KERNELS.md` fixes f64 trig rounded to f32 coefficients; f32 vector trig is not established to meet the elementwise tolerance at maximum context | Evidence that f32 trig meets the tolerance at `context_length` extremes |
+| ADR-016 | Attention keeps f64 accumulation and pre-write finite validation of all keys | `Precision::F64` is a declared descriptor field and the tolerance basis; f32 accumulation is a contract change, not an optimization | A descriptor change to `Precision::F32` with a re-derived tolerance |
+| ADR-017 | Quantized kernels are dispatched and reported outside `KernelRegistry` | The quantized path predates the registry and reports ids in `SelectionReport`; only the FP32 kernels are descriptors, so registry counts exclude `*.q8_0.gemv` and claims must say so | Unifying quantized dispatch under the registry |
 
 ## 2. Assumptions
 

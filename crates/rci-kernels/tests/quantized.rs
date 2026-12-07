@@ -42,11 +42,43 @@ fn tiled_quantized_matches_scalar_across_tiles_blocks_and_offsets() {
                         true,
                     )
                     .unwrap();
-                    assert_eq!(&guarded[1..1 + tokens * rows], expected);
+                    // Accumulation order is kernel-specific: the blocked and GEMV
+                    // paths reassociate FP32 sums, so compare using the reduction
+                    // error bound from TEST_PLAN.md section 3 rather than demanding
+                    // the scalar reference's exact bits. Guards stay bit-exact.
+                    let mut decoded = vec![0.; columns];
+                    for (index, (actual, reference)) in guarded[1..1 + tokens * rows]
+                        .iter()
+                        .zip(&expected)
+                        .enumerate()
+                    {
+                        let (token, row) = (index / rows.max(1), index % rows.max(1));
+                        matrix.decode_row(row, &mut decoded).unwrap();
+                        let sum_abs: f64 = decoded
+                            .iter()
+                            .zip(&input[token * columns..(token + 1) * columns])
+                            .map(|(w, x)| f64::from(w.abs()) * f64::from(x.abs()))
+                            .sum();
+                        let allowance =
+                            4. * columns as f64 * f64::from(f32::EPSILON) * sum_abs + 1e-6;
+                        assert!(
+                            (f64::from(*actual) - f64::from(*reference)).abs() <= allowance,
+                            "{actual} != {reference}, allowance {allowance}"
+                        );
+                    }
                     assert_eq!(guarded[0], 77.);
                     assert_eq!(guarded[1 + tokens * rows], 77.);
                     if simd::available() && tokens >= 4 && rows >= 8 && columns >= 32 {
                         assert!(report.kernel_id.ends_with("gemm_tiled"));
+                        assert!(report.fallback.is_none());
+                    }
+                    if simd::available()
+                        && (1..4).contains(&tokens)
+                        && rows >= 8
+                        && columns >= 32
+                        && format == QuantFormat::Q8_0
+                    {
+                        assert!(report.kernel_id.ends_with("gemv"));
                         assert!(report.fallback.is_none());
                     }
                 }
@@ -160,4 +192,75 @@ fn cancellation_is_observed_between_compressed_tiles_or_scalar_rows() {
     );
     assert!(matches!(result, Err(quantized::Error::Cancelled)));
     assert_eq!(calls.get(), 3);
+}
+
+/// Direct differential test of the compressed Q8_0 row dot against the scalar
+/// decoder. The indirect coverage above sweeps `columns` only up to 96, which
+/// cannot expose a width-dependent lane bug, so this exercises one block at every
+/// lane position plus widths far above one block.
+#[test]
+fn q8_row_dot_matches_decoded_reference_at_every_lane_and_wide_width() {
+    if !simd::available() {
+        return;
+    }
+    let build = |columns: usize, seed: usize| -> (Vec<u8>, Vec<f32>) {
+        let mut payload = vec![0u8; columns / 32 * 34];
+        for (index, block) in payload.chunks_exact_mut(34).enumerate() {
+            // Vary the FP16 scale across blocks so a scale misread is visible.
+            let scale: [u8; 2] = match index % 3 {
+                0 => [0x00, 0x38],
+                1 => [0x00, 0xb4],
+                _ => [0x00, 0x2c],
+            };
+            block[..2].copy_from_slice(&scale);
+            for (offset, value) in block[2..].iter_mut().enumerate() {
+                *value = ((index * 37 + offset * 13 + seed) % 251) as u8;
+            }
+        }
+        let activations = (0..columns)
+            .map(|index| ((index * 7 + seed) % 23) as f32 / 11. - 1.)
+            .collect();
+        (payload, activations)
+    };
+    for columns in [32, 64, 96, 128, 896, 4864] {
+        for seed in [0, 5] {
+            let (payload, activations) = build(columns, seed);
+            let matrix = QuantMatrix::new(QuantFormat::Q8_0, 1, columns, &payload).unwrap();
+            let mut decoded = vec![0.; columns];
+            matrix.decode_row(0, &mut decoded).unwrap();
+            let expected: f64 = decoded
+                .iter()
+                .zip(&activations)
+                .map(|(w, x)| f64::from(*w) * f64::from(*x))
+                .sum();
+            let actual = simd::q8_row_dot(&payload, &activations).unwrap();
+            let sum_abs: f64 = decoded
+                .iter()
+                .zip(&activations)
+                .map(|(w, x)| f64::from(w.abs()) * f64::from(x.abs()))
+                .sum();
+            let allowance = 4. * columns as f64 * f64::from(f32::EPSILON) * sum_abs + 1e-6;
+            assert!(
+                (f64::from(actual) - expected).abs() <= allowance,
+                "columns {columns} seed {seed}: {actual} != {expected}, allowance {allowance}"
+            );
+        }
+    }
+    // One block, high bit set in exactly one lane at a time, so a lane dropped or
+    // double-counted by either backend changes the result.
+    for lane in 0..32 {
+        let mut payload = vec![0u8; 34];
+        payload[..2].copy_from_slice(&[0x00, 0x38]);
+        payload[2 + lane] = 0x7f;
+        let activations: Vec<f32> = (0..32).map(|index| if index == lane { 2. } else { 0. }).collect();
+        let matrix = QuantMatrix::new(QuantFormat::Q8_0, 1, 32, &payload).unwrap();
+        let mut decoded = vec![0.; 32];
+        matrix.decode_row(0, &mut decoded).unwrap();
+        let expected: f64 = decoded.iter().zip(&activations).map(|(w, x)| f64::from(*w) * f64::from(*x)).sum();
+        let actual = simd::q8_row_dot(&payload, &activations).unwrap();
+        assert!(
+            (f64::from(actual) - expected).abs() <= 1e-6 + expected.abs() * 1e-6,
+            "lane {lane}: {actual} != {expected}"
+        );
+    }
 }

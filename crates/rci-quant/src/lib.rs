@@ -99,6 +99,12 @@ pub fn bf16_to_f32(bits: u16) -> f32 {
 fn bf16(bytes: &[u8]) -> f32 {
     bf16_to_f32(u16::from_le_bytes([bytes[0], bytes[1]]))
 }
+/// IEEE binary16 widening, exact for every encoding including subnormals,
+/// signed zero, infinity and NaN payloads. Shared with numeric SIMD paths so
+/// there is a single scale decoder.
+pub fn half_to_f32(bits: u16) -> f32 {
+    half(bits)
+}
 fn half(bits: u16) -> f32 {
     let sign = u32::from(bits & 0x8000) << 16;
     let exponent = (bits >> 10) & 31;
@@ -256,6 +262,15 @@ impl<'a> QuantMatrix<'a> {
             output,
         );
         Ok(())
+    }
+    /// Borrow one row's raw block payload for numeric SIMD consumers. The slice
+    /// is exactly `row_bytes` long and stays compressed; no values are decoded
+    /// here. BF16 rows expose their two-byte elements as stored.
+    pub fn row_payload(&self, row: usize) -> Result<&'a [u8], QuantError> {
+        if row >= self.rows {
+            return Err(QuantError::Index);
+        }
+        Ok(&self.data[row * self.row_bytes..(row + 1) * self.row_bytes])
     }
     /// Decode one row into caller storage, validating all arguments before writes.
     pub fn decode_row(&self, row: usize, out: &mut [f32]) -> Result<(), QuantError> {
