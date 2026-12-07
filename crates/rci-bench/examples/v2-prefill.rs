@@ -126,6 +126,29 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
         selected.sort();
         selected.dedup();
+        // Record the width each quantized call actually ran at. `requested_threads`
+        // alone cannot distinguish a fast kernel from one the scheduler silently
+        // demoted to a single worker, which is what happens for sub-tile widths.
+        let mut thread_widths = verified
+            .last
+            .quantized_reports
+            .iter()
+            .map(|report| {
+                (
+                    report.tokens,
+                    report.rows,
+                    report.requested_threads,
+                    report.effective_threads,
+                )
+            })
+            .collect::<Vec<_>>();
+        thread_widths.sort_unstable();
+        thread_widths.dedup();
+        let minimum_effective_threads = thread_widths
+            .iter()
+            .map(|(_, _, _, effective)| *effective)
+            .min()
+            .unwrap_or(1);
         let mut maximum_payload = verified.max_step_payload_bytes;
         drop(verified);
         for _ in 0..2 {
@@ -175,6 +198,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         cases.push(serde_json::json!({
             "tokens":tokens, "prompt_ids":prompt, "prompt_sha256":prompt_sha256,
             "samples_ns":samples, "last_logits":reference, "selected_kernel_ids":selected,
+            "quantized_thread_widths":thread_widths.iter().map(|(tokens, rows, requested, effective)| serde_json::json!({
+                "tokens":tokens, "rows":rows, "requested":requested, "effective":effective
+            })).collect::<Vec<_>>(),
+            "minimum_effective_threads":minimum_effective_threads,
             "max_step_payload_bytes":maximum_payload,
             "decode_samples_ns":decode_samples, "generated_ids":generated_ids,
         }));
