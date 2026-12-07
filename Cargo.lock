@@ -462,6 +462,7 @@ dependencies = [
 name = "rci-kernels"
 version = "2.0.0"
 dependencies = [
+ "libc",
  "rci-attention",
  "rci-hardware",
  "rci-quant",

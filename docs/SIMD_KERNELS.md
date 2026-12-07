@@ -157,7 +157,45 @@ The optional stories260K greedy regression passes on this AVX2 host. AArch64
 all-target cross-compilation passes. Native NEON correctness tests pass in ARM64 CI
 (including run `47269170371` for commit `f4c70d5`).
 
+Differential tests compare values, so they cannot show that a load stayed inside
+its payload: a surplus byte that is loaded and discarded never changes the
+result. `tests/simd_bounds.rs` covers that property. It maps the payload so its
+last byte ends a page whose successor is `PROT_NONE`, making any over-read a
+fault. The Q8_0 NEON kernel previously strided four lanes while `vld1_s8` loads
+eight, reading four bytes past the final block; that version faults under this
+test while every differential test passed. The test also guards the activation
+slice, since the same stride error could over-read there instead.
+
 ## Reproducible local measurements
+
+### AArch64 execution on an x86-64 host
+
+The NEON kernels can be executed, not merely cross-compiled, on an x86-64 host
+using user-mode emulation. This confirms dispatch and numerics on the same
+machine that runs the x86-64 suite:
+
+```sh
+apt-get install -y qemu-user gcc-aarch64-linux-gnu libc6-dev-arm64-cross
+
+export CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=aarch64-linux-gnu-gcc
+export CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_RUNNER="qemu-aarch64 -L /usr/aarch64-linux-gnu"
+# Tests that spawn their own binaries need the prefix in the environment.
+export QEMU_LD_PREFIX=/usr/aarch64-linux-gnu
+
+cargo test --workspace --target aarch64-unknown-linux-gnu --locked
+```
+
+`QEMU_LD_PREFIX` is required because cargo's runner flag does not propagate to
+child processes started inside a test; without it those children fail to find
+`ld-linux-aarch64.so.1` and the failure looks like a test bug.
+
+Emulation proves the NEON path is selected (`available = true` plus a
+`neon.*` kernel id in `SelectionReport`) and that its arithmetic matches the
+scalar reference. It does **not** prove memory bounds: qemu-user does not fault
+on a heap over-read any more than native execution does. A kernel that loads
+past the end of its payload passes every differential test on both. Bounds are
+covered separately by `crates/rci-kernels/tests/simd_bounds.rs`, which places
+the payload flush against a `PROT_NONE` guard page so an over-read faults.
 
 ```sh
 cargo run --release -p rci-bench --example compare-backends --locked \

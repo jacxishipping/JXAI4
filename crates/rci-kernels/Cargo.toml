@@ -19,3 +19,6 @@ serde = { version = "1", features = ["derive"] }
 
 [dev-dependencies]
 serde_json = "1"
+# Test-only: mprotect-backed guard pages prove the SIMD row dots stay inside
+# their payload, which value-comparison tests cannot show.
+libc = "=0.2.191"
