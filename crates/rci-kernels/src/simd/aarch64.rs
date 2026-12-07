@@ -187,10 +187,8 @@ pub(super) unsafe fn q8_row_dot(payload: &[u8], activations: &[f32]) -> f32 {
         let blocks = activations.len() / Q8_BLOCK;
         for block in 0..blocks {
             let start = block * Q8_BLOCK_BYTES;
-            let d = rci_quant::half_to_f32(u16::from_le_bytes([
-                payload[start],
-                payload[start + 1],
-            ]));
+            let d =
+                rci_quant::half_to_f32(u16::from_le_bytes([payload[start], payload[start + 1]]));
             let scale = vdupq_n_f32(d);
             let quants = payload.as_ptr().add(start + 2);
             let acts = activations.as_ptr().add(block * Q8_BLOCK);
@@ -244,10 +242,8 @@ pub(super) unsafe fn q4_row_dot(payload: &[u8], activations: &[f32]) -> f32 {
         let blocks = activations.len() / Q4_BLOCK;
         for block in 0..blocks {
             let start = block * Q4_BLOCK_BYTES;
-            let d = rci_quant::half_to_f32(u16::from_le_bytes([
-                payload[start],
-                payload[start + 1],
-            ]));
+            let d =
+                rci_quant::half_to_f32(u16::from_le_bytes([payload[start], payload[start + 1]]));
             let scale = vdupq_n_f32(d);
             let quants = payload.as_ptr().add(start + 2);
             let acts = activations.as_ptr().add(block * Q4_BLOCK);

@@ -1,5 +1,5 @@
 use rci_kernels::{
-    quantized::{self, Fallback, Request, OUTPUT_TILE},
+    quantized::{self, Fallback, OUTPUT_TILE, Request},
     simd,
 };
 use rci_quant::{QuantFormat, QuantMatrix};
@@ -70,11 +70,7 @@ fn tiled_quantized_matches_scalar_across_tiles_blocks_and_offsets() {
                     assert_eq!(guarded[1 + tokens * rows], 77.);
                     // The crossover is structural: the blocked GEMM packs a full
                     // OUTPUT_TILE of rows, so at fewer live tokens it wastes work.
-                    if simd::available()
-                        && tokens >= OUTPUT_TILE
-                        && rows >= 8
-                        && columns >= 32
-                    {
+                    if simd::available() && tokens >= OUTPUT_TILE && rows >= 8 && columns >= 32 {
                         assert!(report.kernel_id.ends_with("gemm_tiled"));
                         assert!(report.fallback.is_none());
                     }
@@ -255,11 +251,17 @@ fn q8_row_dot_matches_decoded_reference_at_every_lane_and_wide_width() {
         let mut payload = vec![0u8; 34];
         payload[..2].copy_from_slice(&[0x00, 0x38]);
         payload[2 + lane] = 0x7f;
-        let activations: Vec<f32> = (0..32).map(|index| if index == lane { 2. } else { 0. }).collect();
+        let activations: Vec<f32> = (0..32)
+            .map(|index| if index == lane { 2. } else { 0. })
+            .collect();
         let matrix = QuantMatrix::new(QuantFormat::Q8_0, 1, 32, &payload).unwrap();
         let mut decoded = vec![0.; 32];
         matrix.decode_row(0, &mut decoded).unwrap();
-        let expected: f64 = decoded.iter().zip(&activations).map(|(w, x)| f64::from(*w) * f64::from(*x)).sum();
+        let expected: f64 = decoded
+            .iter()
+            .zip(&activations)
+            .map(|(w, x)| f64::from(*w) * f64::from(*x))
+            .sum();
         let actual = simd::q8_row_dot(&payload, &activations).unwrap();
         assert!(
             (f64::from(actual) - expected).abs() <= 1e-6 + expected.abs() * 1e-6,

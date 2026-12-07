@@ -639,21 +639,35 @@ impl KernelRegistry {
                     Operation::Gemv,
                     Operation::AddRows,
                 ] {
-                    let id = match (prefix, operation) {
-                        ("avx2.f32", Operation::Add) => "avx2.f32.add",
-                        ("avx2.f32", Operation::Multiply) => "avx2.f32.multiply",
-                        ("avx2.f32", Operation::Scale) => "avx2.f32.scale",
-                        ("avx2.f32", Operation::Dot) => "avx2.f32.dot",
-                        ("avx2.f32", Operation::Gemm) => "avx2.f32.gemm",
-                        ("avx2.f32", Operation::Gemv) => "avx2.f32.gemv",
-                        ("avx2.f32", Operation::AddRows) => "avx2.f32.add_rows",
-                        (_, Operation::Add) => "neon.f32.add",
-                        (_, Operation::Multiply) => "neon.f32.multiply",
-                        (_, Operation::Scale) => "neon.f32.scale",
-                        (_, Operation::Dot) => "neon.f32.dot",
-                        (_, Operation::Gemm) => "neon.f32.gemm",
-                        (_, Operation::Gemv) => "neon.f32.gemv",
-                        _ => "neon.f32.add_rows",
+                    let (avx2_id, neon_id) = match operation {
+                        Operation::Add => ("avx2.f32.add", "neon.f32.add"),
+                        Operation::Multiply => ("avx2.f32.multiply", "neon.f32.multiply"),
+                        Operation::Scale => ("avx2.f32.scale", "neon.f32.scale"),
+                        Operation::Dot => ("avx2.f32.dot", "neon.f32.dot"),
+                        Operation::Gemm => ("avx2.f32.gemm", "neon.f32.gemm"),
+                        Operation::Gemv => ("avx2.f32.gemv", "neon.f32.gemv"),
+                        Operation::AddRows => ("avx2.f32.add_rows", "neon.f32.add_rows"),
+                        // Exhaustive by construction: a new `Operation` variant fails
+                        // to compile here instead of silently aliasing another kernel.
+                        // Only the seven operations above join this SIMD cohort.
+                        Operation::RmsNorm
+                        | Operation::Embedding
+                        | Operation::Silu
+                        | Operation::SwiGlu
+                        | Operation::Softmax
+                        | Operation::Rope
+                        | Operation::CausalAttention
+                        | Operation::OnlineAttention
+                        | Operation::RmsNormRows
+                        | Operation::SwiGluRows
+                        | Operation::Reshape => unreachable!(
+                            "operation {operation:?} is not part of the vectorized f32 cohort"
+                        ),
+                    };
+                    let id = match prefix {
+                        "avx2.f32" => avx2_id,
+                        "neon.f32" => neon_id,
+                        other => unreachable!("unexpected SIMD id prefix {other}"),
                     };
                     candidates.push(Candidate {
                         descriptor: KernelDescriptor {

@@ -194,7 +194,12 @@ fn compressed_embeddings_and_all_projections_match_expanded_decoder_across_chunk
                 // reset restores identical state, not identical summation order.
                 let after_reset = actual.step(&ids).unwrap();
                 let fresh = expected.step(&ids).unwrap();
-                for (a, b) in after_reset.logits.as_slice().iter().zip(fresh.logits.as_slice()) {
+                for (a, b) in after_reset
+                    .logits
+                    .as_slice()
+                    .iter()
+                    .zip(fresh.logits.as_slice())
+                {
                     assert!((a - b).abs() <= 3e-5 * (1. + b.abs()), "{a} != {b}");
                 }
             }

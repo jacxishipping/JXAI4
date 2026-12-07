@@ -898,11 +898,23 @@ impl IncrementalDecoder {
             cancelled,
         };
         // Bound scratch separately, counting actual capacity in the same step budget.
+        // Both backends fan `(token, head)` across workers and each worker owns a
+        // disjoint scratch slice, so the requirement scales with the worker count
+        // that will actually run.
+        let attention_workers = match (self.attention, self.compute.as_ref()) {
+            (AttentionBackend::Reference | AttentionBackend::Online, Some(context)) => {
+                context.config().threads.max(1).min(tokens * cfg.heads)
+            }
+            _ => 1,
+        };
         let scratch_elements = match self.attention {
-            AttentionBackend::Reference => end,
+            AttentionBackend::Reference => end
+                .checked_mul(attention_workers)
+                .ok_or(DecoderError::InvalidConfig)?,
             AttentionBackend::Online => cfg
                 .head_width
                 .checked_add(end.min(rci_attention::online::KEY_TILE))
+                .and_then(|per_worker| per_worker.checked_mul(attention_workers))
                 .ok_or(DecoderError::InvalidConfig)?,
         };
         let mut scratch = OwnedTensor::filled(
@@ -994,7 +1006,7 @@ impl IncrementalDecoder {
             }
             if let Some(reservation) = &reservation {
                 run.check_cancelled()?;
-                reservation.caches()[layer].attend_staged_with_config(
+                reservation.caches()[layer].attend_staged_with_config_threaded(
                     &q.view(),
                     config,
                     &BlockAppend {
@@ -1004,6 +1016,7 @@ impl IncrementalDecoder {
                     },
                     scratch.as_mut_slice(),
                     &mut attended.view_mut(),
+                    attention_workers,
                 )?;
                 block_attention_reports.push(BlockAttentionReport {
                     query_tokens: tokens,
@@ -1037,7 +1050,31 @@ impl IncrementalDecoder {
                         out: &mut ov,
                     },
                 };
-                run.dispatch(request)?;
+                // Reference attention is the only serial stage left in prefill
+                // (ADR-022): fan `(token, head)` rows across workers when a compute
+                // context exists. Selection still runs once so the report names the
+                // real kernel; the threaded kernel runs only for the scalar
+                // reference descriptor it was written against.
+                let selected = run.select(&request)?;
+                let threaded = self.attention == AttentionBackend::Reference
+                    && attention_workers > 1
+                    && selected.selected.id == "scalar.f32.causal_attention";
+                if threaded {
+                    run.check_cancelled()?;
+                    rci_attention::causal_threaded(
+                        &qv,
+                        &kv,
+                        &vv,
+                        config,
+                        scratch.as_mut_slice(),
+                        &mut ov,
+                        attention_workers,
+                    )
+                    .map_err(KernelError::from)?;
+                    run.record_threaded_attention(selected, attention_workers);
+                } else {
+                    run.dispatch(request)?;
+                }
                 run.recycle(full_k);
                 run.recycle(full_v);
             }
@@ -1261,6 +1298,22 @@ impl Run<'_> {
         self.check_cancelled()?;
         self.reports.push(self.registry.run(request)?.report);
         Ok(())
+    }
+    /// Select without executing, so a caller-provided parallel implementation can
+    /// still report the kernel the registry would have chosen.
+    fn select(&mut self, request: &Request<'_, '_>) -> Result<SelectionReport, DecoderError> {
+        self.check_cancelled()?;
+        self.registry.select(request).map_err(DecoderError::from)
+    }
+    /// Record a report for a parallel execution that bypassed `registry.run`.
+    /// `effective_threads` is the whole point of ADR-024: the report must state
+    /// how much width actually ran, not what was requested.
+    fn record_threaded_attention(&mut self, mut report: SelectionReport, threads: usize) {
+        report.requested_threads = self
+            .compute
+            .map_or(1, |context| context.config().threads.max(1));
+        report.effective_threads = threads.max(1);
+        self.reports.push(report);
     }
     fn gemm(
         &mut self,

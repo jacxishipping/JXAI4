@@ -16,6 +16,10 @@
   controlled self-hosted qualification and fail-closed release verification.
 - All workspace crates advance together to 2.0.0; Rust 1.85 and source-only
   distribution remain unchanged. See [migration and defaults](docs/V2.md).
+- Block-cache attention fans `(token, head)` rows across workers in
+  `online::compute_threaded`, the loop prefill actually executes. Output stays
+  bit-identical to the serial path, and `attention_workers` now sizes scratch
+  for both attention backends instead of the reference path alone.
 
 This is not an accepted stable release. Controlled Linux x86-64/ARM64 hardware,
 the four larger-model identities, exact-source native/safety/API/quality evidence,

@@ -294,3 +294,167 @@ pub fn validate(
     finite(v, "v")?;
     Ok(required)
 }
+
+/// Execute one `(token, head)` pair of a validated causal-attention request.
+///
+/// Callers that have already run [`validate`] once may fan this across workers
+/// instead of re-validating the full K/V payload per token. Scoring, softmax and
+/// the weighted value sum match [`causal`] exactly: increasing-channel f64 dots,
+/// max-subtracted exponentials, increasing-key f64 weighted sums, one f32
+/// rounding at the write.
+///
+/// # Panics
+///
+/// Panics if `query >= q.len()/[h,d]` rows, `head >= q.heads`, or `out_row`
+/// exceeds the output row count, or if `workspace` is shorter than the visible
+/// key count for that query. Callers must pass shapes that [`validate`] accepted.
+///
+/// `out_row` is the destination row in `out`, which parallel callers lay out as
+/// `[row, width]` per worker; `query` and `head` select the source in `q`.
+#[allow(clippy::too_many_arguments)]
+pub fn causal_row(
+    q: &TensorView<'_, f32>,
+    k: &TensorView<'_, f32>,
+    v: &TensorView<'_, f32>,
+    config: CausalConfig,
+    workspace: &mut [f64],
+    out: &mut TensorViewMut<'_, f32>,
+    query: usize,
+    head: usize,
+    out_row: usize,
+) -> Result<(), AttentionError> {
+    let qd = q.metadata().shape().dimensions();
+    let vd = v.metadata().shape().dimensions();
+    if query >= qd[0] || head >= qd[1] || workspace.len() < k.metadata().shape().dimensions()[0] {
+        return Err(AttentionError::WorkspaceTooSmall {
+            required: k.metadata().shape().dimensions()[0],
+            actual: workspace.len(),
+        });
+    }
+    let group = qd[1] / k.metadata().shape().dimensions()[1];
+    let kv = head / group;
+    let visible = config.visible_keys(query, k.metadata().shape().dimensions()[0]);
+    let mut maximum = f64::NEG_INFINITY;
+    for (offset, score) in workspace[visible.clone()].iter_mut().enumerate() {
+        let s = visible.start + offset;
+        let mut dot = 0.;
+        for c in 0..qd[2] {
+            dot += f64::from(*q.get(&[query, head, c]).expect("validated q index"))
+                * f64::from(*k.get(&[s, kv, c]).expect("validated k index"));
+        }
+        *score = dot * f64::from(config.scale());
+        maximum = maximum.max(*score);
+    }
+    let mut denominator = 0.;
+    for score in &mut workspace[visible.clone()] {
+        *score = (*score - maximum).exp();
+        denominator += *score;
+    }
+    for c in 0..vd[2] {
+        let mut sum = 0.;
+        for (offset, &weight) in workspace[visible.clone()].iter().enumerate() {
+            let s = visible.start + offset;
+            sum += weight * f64::from(*v.get(&[s, kv, c]).expect("validated v index"));
+        }
+        *out.get_mut(&[out_row, c]).expect("validated out index") = (sum / denominator) as f32;
+    }
+    Ok(())
+}
+
+/// Causal attention fanned across up to `threads` workers by `(token, head)`.
+///
+/// Each worker owns a disjoint f64 scratch slice of `keys` elements, so the
+/// caller must supply `workspace.len() >= keys * threads`; `causal`'s single
+/// `keys`-element contract still applies when `threads == 1`. Validation runs
+/// once against the full payload, not per row. No allocation occurs here.
+///
+/// Results are bit-identical to [`causal`]: each `(token, head)` pair performs
+/// the same ordered f64 reduction regardless of which worker runs it.
+pub fn causal_threaded(
+    q: &TensorView<'_, f32>,
+    k: &TensorView<'_, f32>,
+    v: &TensorView<'_, f32>,
+    config: CausalConfig,
+    workspace: &mut [f64],
+    out: &mut TensorViewMut<'_, f32>,
+    threads: usize,
+) -> Result<(), AttentionError> {
+    let qd = q.metadata().shape().dimensions();
+    let keys = k.metadata().shape().dimensions()[0];
+    let threads = threads.max(1);
+    if threads == 1 {
+        return causal(q, k, v, config, workspace, out);
+    }
+    validate(q, k, v, config, keys, out.metadata().shape())?;
+    let scratch = threads
+        .checked_mul(keys)
+        .ok_or(AttentionError::WorkspaceOverflow)?;
+    if workspace.len() < scratch {
+        return Err(AttentionError::WorkspaceTooSmall {
+            required: scratch,
+            actual: workspace.len(),
+        });
+    }
+    let rows = qd[0] * qd[1];
+    let workers = threads.min(rows).max(1);
+    let rows_per_worker = rows.div_ceil(workers);
+    let head_width = v.metadata().shape().dimensions()[2];
+
+    std::thread::scope(|scope| {
+        let mut scratch_parts = workspace[..scratch].chunks_mut(keys);
+        let out_parts = out
+            .as_contiguous_slice_mut()
+            .expect("validated attention output is contiguous")
+            .chunks_mut(rows_per_worker * head_width);
+        let mut failure: Option<AttentionError> = None;
+        let mut spawned = Vec::new();
+        for (row_start_index, out_chunk) in out_parts.enumerate() {
+            let row_start = row_start_index * rows_per_worker;
+            if row_start >= rows {
+                break;
+            }
+            let Some(scratch_part) = scratch_parts.next() else {
+                break;
+            };
+            let count = out_chunk.len() / head_width;
+            spawned.push(scope.spawn(move || {
+                let mut view = TensorViewMut::new(
+                    out_chunk,
+                    rci_tensor::TensorMetadata::contiguous(
+                        rci_tensor::DType::F32,
+                        TensorShape::new(&[count, head_width]).expect("bounded row shape"),
+                    )
+                    .expect("contiguous row metadata"),
+                )
+                .expect("nonoverlapping row output");
+                let local = scratch_part;
+                for offset in 0..count {
+                    let flat = row_start + offset;
+                    let query = flat / qd[1];
+                    let head = flat % qd[1];
+                    causal_row(q, k, v, config, local, &mut view, query, head, offset)?;
+                }
+                Ok(())
+            }));
+        }
+        for handle in spawned {
+            match handle.join() {
+                Ok(Ok(())) => {}
+                Ok(Err(error)) => {
+                    if failure.is_none() {
+                        failure = Some(error);
+                    }
+                }
+                Err(_) => {
+                    if failure.is_none() {
+                        failure = Some(AttentionError::InvalidShape);
+                    }
+                }
+            }
+        }
+        if let Some(error) = failure {
+            return Err(error);
+        }
+        Ok(())
+    })
+}

@@ -573,7 +573,20 @@ impl BlockKvCache {
         scratch: &mut [f64],
         out: &mut TensorViewMut<'_, f32>,
     ) -> Result<(), BlockCacheError> {
-        self.attend_combined(q, config, None, scratch, out)
+        self.attend_combined(q, config, None, scratch, out, 1)
+    }
+
+    /// [`Self::attend_with_config`] fanned across up to `threads` workers.
+    /// Scratch must hold `threads * workspace_elements` f64s.
+    pub fn attend_with_config_threaded(
+        &self,
+        q: &TensorView<'_, f32>,
+        config: CausalConfig,
+        scratch: &mut [f64],
+        out: &mut TensorViewMut<'_, f32>,
+        threads: usize,
+    ) -> Result<(), BlockCacheError> {
+        self.attend_combined(q, config, None, scratch, out, threads)
     }
     /// Configured attention over committed plus staged K/V. The append, mask,
     /// all values and output bounds are validated before any writes.
@@ -586,8 +599,24 @@ impl BlockKvCache {
         out: &mut TensorViewMut<'_, f32>,
     ) -> Result<(), BlockCacheError> {
         self.validate_append(append.position, &append.keys, &append.values)?;
-        self.attend_combined(q, config, Some(append), scratch, out)
+        self.attend_combined(q, config, Some(append), scratch, out, 1)
     }
+
+    /// [`Self::attend_staged_with_config`] fanned across up to `threads`
+    /// workers. Scratch must hold `threads * workspace_elements` f64s.
+    pub fn attend_staged_with_config_threaded(
+        &self,
+        q: &TensorView<'_, f32>,
+        config: CausalConfig,
+        append: &BlockAppend<'_>,
+        scratch: &mut [f64],
+        out: &mut TensorViewMut<'_, f32>,
+        threads: usize,
+    ) -> Result<(), BlockCacheError> {
+        self.validate_append(append.position, &append.keys, &append.values)?;
+        self.attend_combined(q, config, Some(append), scratch, out, threads)
+    }
+
     fn attend_combined(
         &self,
         q: &TensorView<'_, f32>,
@@ -595,6 +624,7 @@ impl BlockKvCache {
         append: Option<&BlockAppend<'_>>,
         scratch: &mut [f64],
         out: &mut TensorViewMut<'_, f32>,
+        threads: usize,
     ) -> Result<(), BlockCacheError> {
         if config.key_start() != self.start || config.context_length() != self.context {
             return Err(AttentionError::InvalidConfig.into());
@@ -607,7 +637,9 @@ impl BlockKvCache {
             &TensorShape::new(&[tokens, dimensions.heads, dimensions.key_width])?,
             &TensorShape::new(&[tokens, dimensions.heads, dimensions.value_width])?,
             out.metadata().shape(),
-        )?;
+        )?
+        .checked_mul(threads.max(1))
+        .ok_or(AttentionError::WorkspaceOverflow)?;
         if scratch.len() < required {
             return Err(AttentionError::WorkspaceTooSmall {
                 required,
@@ -628,79 +660,71 @@ impl BlockKvCache {
                 + h
         };
         // K/V are finite by append validation and cannot be mutated externally.
-        online::compute(
-            q,
-            online::Source {
-                tokens,
-                heads: dimensions.heads,
-                value_width: dimensions.value_width,
-                key_row: |s, h| {
-                    if s < self.len {
-                        let start = slot(s, h) * dimensions.key_width;
-                        Some(&keys[start..start + dimensions.key_width])
-                    } else {
-                        staged_keys.map(|x| {
-                            let start =
-                                ((s - self.len) * dimensions.heads + h) * dimensions.key_width;
-                            &x[start..start + dimensions.key_width]
-                        })
-                    }
-                },
-                value_row: |s, h| {
-                    if s < self.len {
-                        let start = slot(s, h) * dimensions.value_width;
-                        Some(&values[start..start + dimensions.value_width])
-                    } else {
-                        staged_values.map(|x| {
-                            let start =
-                                ((s - self.len) * dimensions.heads + h) * dimensions.value_width;
-                            &x[start..start + dimensions.value_width]
-                        })
-                    }
-                },
-                key: |s, h, c| {
-                    if s < self.len {
-                        storage.keys.as_slice()[slot(s, h) * dimensions.key_width + c]
-                    } else {
-                        staged_keys.map_or_else(
-                            || {
-                                *append
-                                    .expect("validated staged range")
-                                    .keys
-                                    .get(&[s - self.len, h, c])
-                                    .unwrap()
-                            },
-                            |x| {
-                                x[((s - self.len) * dimensions.heads + h) * dimensions.key_width
-                                    + c]
-                            },
-                        )
-                    }
-                },
-                value: |s, h, c| {
-                    if s < self.len {
-                        storage.values.as_slice()[slot(s, h) * dimensions.value_width + c]
-                    } else {
-                        staged_values.map_or_else(
-                            || {
-                                *append
-                                    .expect("validated staged range")
-                                    .values
-                                    .get(&[s - self.len, h, c])
-                                    .unwrap()
-                            },
-                            |x| {
-                                x[((s - self.len) * dimensions.heads + h) * dimensions.value_width
-                                    + c]
-                            },
-                        )
-                    }
-                },
+        let source = online::Source {
+            tokens,
+            heads: dimensions.heads,
+            value_width: dimensions.value_width,
+            key_row: |s, h| {
+                if s < self.len {
+                    let start = slot(s, h) * dimensions.key_width;
+                    Some(&keys[start..start + dimensions.key_width])
+                } else {
+                    staged_keys.map(|x| {
+                        let start = ((s - self.len) * dimensions.heads + h) * dimensions.key_width;
+                        &x[start..start + dimensions.key_width]
+                    })
+                }
             },
-            config,
-            scratch,
-            out,
-        );
+            value_row: |s, h| {
+                if s < self.len {
+                    let start = slot(s, h) * dimensions.value_width;
+                    Some(&values[start..start + dimensions.value_width])
+                } else {
+                    staged_values.map(|x| {
+                        let start =
+                            ((s - self.len) * dimensions.heads + h) * dimensions.value_width;
+                        &x[start..start + dimensions.value_width]
+                    })
+                }
+            },
+            key: |s, h, c| {
+                if s < self.len {
+                    storage.keys.as_slice()[slot(s, h) * dimensions.key_width + c]
+                } else {
+                    staged_keys.map_or_else(
+                        || {
+                            *append
+                                .expect("validated staged range")
+                                .keys
+                                .get(&[s - self.len, h, c])
+                                .unwrap()
+                        },
+                        |x| x[((s - self.len) * dimensions.heads + h) * dimensions.key_width + c],
+                    )
+                }
+            },
+            value: |s, h, c| {
+                if s < self.len {
+                    storage.values.as_slice()[slot(s, h) * dimensions.value_width + c]
+                } else {
+                    staged_values.map_or_else(
+                        || {
+                            *append
+                                .expect("validated staged range")
+                                .values
+                                .get(&[s - self.len, h, c])
+                                .unwrap()
+                        },
+                        |x| x[((s - self.len) * dimensions.heads + h) * dimensions.value_width + c],
+                    )
+                }
+            },
+        };
+        if threads > 1 {
+            online::compute_threaded(q, source, config, scratch, out, threads);
+        } else {
+            online::compute(q, source, config, scratch, out);
+        }
         Ok(())
     }
     /// Zero and return blocks to the pool. Slab allocation remains retained.

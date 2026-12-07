@@ -15,6 +15,7 @@ v2 = []
 
 [dependencies]
 rci-kernels = { path = "../rci-kernels" }
+rci-attention = { path = "../rci-attention" }
 rci-tensor = { path = "../rci-tensor" }
 rci-memory = { path = "../rci-memory" }
 rci-hardware = { path = "../rci-hardware" }

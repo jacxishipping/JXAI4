@@ -64,7 +64,10 @@ fn main() {
         ("down 896x4864", 896, 4864),
         ("lm_head 151936x896", 151936, 896),
     ];
-    println!("{:22} {:>7} {:>10} {:>10} {:>8}  {:<20}", "projection", "tokens", "ms", "ms/token", "path", "kernel");
+    println!(
+        "{:22} {:>7} {:>10} {:>10} {:>8}  {:<20}",
+        "projection", "tokens", "ms", "ms/token", "path", "kernel"
+    );
     for format in [QuantFormat::Q4_0, QuantFormat::Q8_0] {
         println!("== {format:?} ==");
         for (name, rows, columns) in shapes {

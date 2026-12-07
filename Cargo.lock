@@ -420,6 +420,7 @@ name = "rci-bench"
 version = "2.0.0"
 dependencies = [
  "criterion",
+ "rci-attention",
  "rci-hardware",
  "rci-kernels",
  "rci-memory",
