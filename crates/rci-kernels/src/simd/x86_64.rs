@@ -216,3 +216,62 @@ pub(super) unsafe fn q8_row_dot(payload: &[u8], activations: &[f32]) -> f32 {
         lanes.into_iter().sum::<f32>()
     }
 }
+
+const Q4_BLOCK: usize = 32;
+const Q4_BLOCK_BYTES: usize = 18;
+
+/// Dot one compressed Q4_0 row with FP32 activations.
+///
+/// Q4_0 packs 32 values into 16 payload bytes: nibble `j & 15` is value `j` and
+/// nibble `j >> 4` is value `j + 16`, both offset by 8. A block is 18 bytes
+/// (2-byte FP16 scale plus 16 payload bytes). The arithmetic contract matches
+/// the Q8_0 GEMV and the scalar reference: exact integer widening, scale
+/// applied before the activation multiply, differing only in summation order.
+#[target_feature(enable = "avx2")]
+pub(super) unsafe fn q4_row_dot(payload: &[u8], activations: &[f32]) -> f32 {
+    // SAFETY: caller supplies one validated row payload of whole 18-byte Q4_0
+    // blocks and an activation slice of equal element count. Each 8-byte load
+    // starts at 0 or 8 within the block's 16 payload bytes and reads exactly 8,
+    // so no load leaves the block. Activation loads are 8-lane and stay inside
+    // the same 32-element block. The 2-byte scale read is exact. No pointer
+    // escapes and no global state is touched.
+    unsafe {
+        debug_assert!(activations.len() % Q4_BLOCK == 0);
+        debug_assert_eq!(payload.len(), activations.len() / Q4_BLOCK * Q4_BLOCK_BYTES);
+        let mut total = _mm256_setzero_ps();
+        let nibbles_mask = _mm_set1_epi8(0x0f);
+        let offset = _mm256_set1_epi32(8);
+        let blocks = activations.len() / Q4_BLOCK;
+        for block in 0..blocks {
+            let start = block * Q4_BLOCK_BYTES;
+            let d = rci_quant::half_to_f32(u16::from_le_bytes([
+                payload[start],
+                payload[start + 1],
+            ]));
+            let scale = _mm256_set1_ps(d);
+            let quants = payload.as_ptr().add(start + 2);
+            let acts = activations.as_ptr().add(block * Q4_BLOCK);
+            for half in 0..2 {
+                let raw = _mm_loadl_epi64(quants.add(half * LANES) as *const __m128i);
+                // Low nibbles are values `half*8 .. half*8+8`; high nibbles are
+                // the same offsets shifted by 16 within the block's 32 values.
+                // Shifting 16-bit lanes by 4 puts each byte's high nibble in its
+                // low nibble, so the byte mask keeps the intended value.
+                let low = _mm_and_si128(raw, nibbles_mask);
+                let high = _mm_and_si128(_mm_srli_epi16(raw, 4), nibbles_mask);
+                for (group, nibble) in [low, high].into_iter().enumerate() {
+                    let widened = _mm256_cvtepu8_epi32(nibble);
+                    let values = _mm256_mul_ps(
+                        _mm256_cvtepi32_ps(_mm256_sub_epi32(widened, offset)),
+                        scale,
+                    );
+                    let a = _mm256_loadu_ps(acts.add(group * 16 + half * LANES));
+                    total = _mm256_add_ps(total, _mm256_mul_ps(values, a));
+                }
+            }
+        }
+        let mut lanes = [0f32; LANES];
+        _mm256_storeu_ps(lanes.as_mut_ptr(), total);
+        lanes.into_iter().sum::<f32>()
+    }
+}

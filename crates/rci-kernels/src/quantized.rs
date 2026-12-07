@@ -131,24 +131,31 @@ pub(crate) fn run_with_capabilities(
     }
     let required = workspace_elements(tokens, columns).ok_or(QuantError::Overflow)?;
     // Sub-tile token counts take the dedicated SIMD GEMV. The blocked GEMM packs
-    // a full OUTPUT_TILE of rows, so at tokens=1 it does 4-5x the necessary work;
-    // measured, that was slower than the scalar reference on the wide
-    // projections. Narrow the guard rather than widen the tile.
+    // a full OUTPUT_TILE of rows regardless of how many are live, so below that
+    // width it does proportionally wasted work: at one token it packs 16x the
+    // rows it needs. Measured on the Qwen2.5-0.5B projection shapes, the GEMV
+    // stays ahead of the blocked GEMM through 12 tokens and the two cross at
+    // 16, which is exactly OUTPUT_TILE — the point where no rows are wasted.
+    // So the crossover is structural, not empirical, and the guard is that
+    // boundary rather than a tuned constant.
     let gemv_eligible = optimized
-        && (1..4).contains(&tokens)
-        && weights.format() == QuantFormat::Q8_0
+        && tokens < OUTPUT_TILE
+        && matches!(weights.format(), QuantFormat::Q4_0 | QuantFormat::Q8_0)
         && rows >= 8
         && columns >= 32;
     let fallback = if !optimized {
         Some(Fallback::ScalarPolicy)
     } else if weights.format() == QuantFormat::BF16 {
         Some(Fallback::StorageFormat)
-    } else if gemv_eligible && feature_usable && simd::available() {
-        None
-    } else if tokens < 4 || rows < 8 || columns < 32 {
-        Some(Fallback::SmallWorkload)
     } else if !feature_usable || !simd::available() {
+        // Report the missing feature even for small shapes: it is the reason the
+        // vector path is unreachable at any size, and it would otherwise be
+        // masked by SmallWorkload whenever the token count is under the tile.
         Some(Fallback::FeatureUnavailable)
+    } else if gemv_eligible {
+        None
+    } else if tokens < OUTPUT_TILE || rows < 8 || columns < 32 {
+        Some(Fallback::SmallWorkload)
     } else if workspace.len() < required {
         Some(Fallback::WorkspaceUnavailable)
     } else {
@@ -186,11 +193,13 @@ pub(crate) fn run_with_capabilities(
         return Ok(report);
     }
     if gemv_eligible {
-        // Under four tokens: one compressed pass over the weights per token.
-        // Packing a full OUTPUT_TILE of rows here would cost several times more.
+        // Below OUTPUT_TILE tokens: one compressed pass over the weights per
+        // token. Packing a full OUTPUT_TILE of rows here would cost
+        // proportionally more than the arithmetic actually required.
         if cancelled() {
             return Err(Error::Cancelled);
         }
+        let is_q4 = weights.format() == QuantFormat::Q4_0;
         for token in 0..tokens {
             let activations = &input[token * columns..(token + 1) * columns];
             let row_out = &mut output[token * rows..(token + 1) * rows];
@@ -199,11 +208,19 @@ pub(crate) fn run_with_capabilities(
                     return Err(Error::Cancelled);
                 }
                 let payload = weights.row_payload(row)?;
-                *value = simd::q8_row_dot(payload, activations)?;
+                *value = if is_q4 {
+                    simd::q4_row_dot(payload, activations)?
+                } else {
+                    simd::q8_row_dot(payload, activations)?
+                };
             }
         }
         // Report the id from the same place dispatch chooses the backend.
-        report.kernel_id = simd::q8_row_dot_id().unwrap_or(scalar_id);
+        report.kernel_id = if is_q4 {
+            simd::q4_row_dot_id().unwrap_or(scalar_id)
+        } else {
+            simd::q8_row_dot_id().unwrap_or(scalar_id)
+        };
         report.workspace_bytes = 0;
         report.stack_payload_bytes = 0;
         return Ok(report);

@@ -5,8 +5,8 @@
 //! `sin` or `cos`, so SiLU/SwiGLU/softmax/RoPE keep the scalar references for
 //! those steps and vectorize only surrounding arithmetic (ADR-014). No heap
 //! payload allocations or threads are used. Packed GEMM uses explicitly
-//! reported fixed stack buffers. The compressed Q8_0 row dot also lives here;
-//! it widens integers exactly and is not an approximation.
+//! reported fixed stack buffers. The compressed Q8_0 and Q4_0 row dots also
+//! live here; they widen integers exactly and are not approximations.
 #![allow(unsafe_code)]
 use crate::{KernelError, registry::Request};
 use rci_tensor::Layout;
@@ -282,6 +282,43 @@ pub fn q8_row_dot(payload: &[u8], activations: &[f32]) -> Result<f32, KernelErro
         // SAFETY: lengths were checked to be whole Q8_0 blocks above and the
         // native feature is usable; both slices are shared and immutable.
         unsafe { Ok(native::q8_row_dot(payload, activations)) }
+    }
+    #[cfg(not(any(target_arch = "x86_64", target_arch = "aarch64")))]
+    {
+        Err(KernelError::KernelUnavailable)
+    }
+}
+
+/// Kernel id of the backend `q4_row_dot` dispatches to on this target. Defined
+/// next to the dispatch itself so the reported id and the executed code cannot
+/// drift apart. Only meaningful after `available()` returned true.
+pub const fn q4_row_dot_id() -> Option<&'static str> {
+    if cfg!(target_arch = "x86_64") {
+        Some("avx2.q4_0.gemv")
+    } else if cfg!(target_arch = "aarch64") {
+        Some("neon.q4_0.gemv")
+    } else {
+        None
+    }
+}
+
+/// Dot one compressed Q4_0 row with FP32 activations using the native numeric
+/// backend. Checked entry point: lengths must match whole 18-byte blocks and the
+/// process must have a usable SIMD feature. No allocation, no threads.
+pub fn q4_row_dot(payload: &[u8], activations: &[f32]) -> Result<f32, KernelError> {
+    if activations.len() % 32 != 0 || payload.len() != activations.len() / 32 * 18 {
+        return Err(KernelError::ShapeMismatch {
+            operation: "q4_row_dot",
+        });
+    }
+    if !available() {
+        return Err(KernelError::KernelUnavailable);
+    }
+    #[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
+    {
+        // SAFETY: lengths were checked to be whole Q4_0 blocks above and the
+        // native feature is usable; both slices are shared and immutable.
+        unsafe { Ok(native::q4_row_dot(payload, activations)) }
     }
     #[cfg(not(any(target_arch = "x86_64", target_arch = "aarch64")))]
     {

@@ -20,24 +20,29 @@ absolute forward-error allowance proportional to K and sum of absolute products.
 Elementwise operations and GEMM match scalar results exactly in the exercised
 finite cases. IEEE NaN/infinity/signed-zero operations are not approximated.
 
-## Compressed Q8_0 GEMV
+## Compressed Q8_0 and Q4_0 GEMV
 
-`rci_kernels::simd::q8_row_dot` provides one compressed Q8_0 row dotted with
-FP32 activations, and `quantized::run` selects it as `avx2.q8_0.gemv` /
-`neon.q8_0.gemv` for one to three tokens on Q8_0 weights only; Q4_0 stays on the
-scalar reference.
+`rci_kernels::simd::q8_row_dot` and `q4_row_dot` each dot one compressed row
+with FP32 activations. `quantized::run` selects them as `avx2.q8_0.gemv` /
+`neon.q8_0.gemv` and `avx2.q4_0.gemv` / `neon.q4_0.gemv` for fewer than
+`OUTPUT_TILE` (16) tokens on Q8_0 or Q4_0 weights.
 
-Before this path existed, `tokens < 4` took `Fallback::SmallWorkload` and ran the
-scalar reference: `weights.gemv` per token, which decodes every 32-value block
+Before these paths existed, small token counts took `Fallback::SmallWorkload` and
+ran the scalar reference: `weights.gemv` per token, which decodes every block
 through `decode_block` into a scratch array even though the activations reuse the
-same weights. That is the decode shape of every autoregressive step, so the
-slowest path was the one decode always took.
+same weights. That is the shape of every autoregressive step, so the slowest path
+was the one decode always took.
 
-The blocked GEMM is deliberately *not* used for these token counts. It packs a
-full `OUTPUT_TILE` (16) of rows before calling packed FP32 GEMM, so at `tokens=1`
-it does roughly 4-5x the necessary work; measured on this host it was slower than
-the scalar reference for the gate/up and down (4864x896, 896x4864) projections,
-so relaxing the guard is a regression rather than a fix.
+The guard is the tile width, not a tuned constant. The blocked GEMM packs a full
+`OUTPUT_TILE` of rows regardless of how many are live, so at `tokens=1` it packs
+16x the rows it needs. Measured on the Qwen2.5-0.5B projection shapes the GEMV
+stays ahead through 12 tokens and the two cross at 16, which is exactly
+`OUTPUT_TILE` — the point at which no rows are wasted. An earlier `tokens < 4`
+guard was far too conservative: the GEMV was still ~2x faster than the blocked
+GEMM at 12 tokens on every shape measured.
+
+Vectorizing the GEMV is worth more than relaxing the blocked-GEMM guard, which
+remains a regression on the wide projections.
 
 Arithmetic: 32 `i8` values are widened exactly to FP32 and multiplied by the
 block's FP16 scale *before* multiplying by the activation, matching the scalar
@@ -55,9 +60,10 @@ Unlike the FP32 kernels, the compressed paths are not registry entries: the
 quantized dispatcher has always chosen its own implementation and reported a
 kernel id in `SelectionReport`. `avx2.q8_0.gemv` / `neon.q8_0.gemv` therefore do
 not appear in `KernelRegistry::descriptors()`, and kernel-registry counts do not
-include them. The id comes from `simd::q8_row_dot_id()`, next to the dispatch
-that selects the backend, so the reported id cannot name a backend that was not
-compiled in.
+include them. The Q4_0 GEMV is the same case: `avx2.q4_0.gemv` / `neon.q4_0.gemv` are
+reported ids, not registry descriptors. Each id comes from `simd::q8_row_dot_id()`
+or `q4_row_dot_id()`, next to the dispatch that selects the backend, so the
+reported id cannot name a backend that was not compiled in.
 
 Workspace accounting differs by path and the report says so explicitly: the
 blocked GEMM reports its packing workspace and stack payload, while the GEMV
@@ -72,7 +78,7 @@ is a qualified benchmark — `scripts/qualify_v2_performance.py` refuses this ho
 (it requires at least 8 physical cores and 64 GiB), and see `docs/V2_STATUS.md`
 for what qualification still requires:
 
-| projection | tokens | before | after | kernel |
+| projection | tokens | scalar | SIMD | kernel |
 |---|---|---|---|---|
 | q/k/v/o 896x896 | 1 | 0.63 ms | 0.05 ms | `avx2.q8_0.gemv` |
 | gate/up 4864x896 | 1 | 3.39 ms | 0.26 ms | `avx2.q8_0.gemv` |
@@ -80,12 +86,35 @@ for what qualification still requires:
 | lm_head 151936x896 | 1 | 106.4 ms | 11.4 ms | `avx2.q8_0.gemv` |
 | lm_head 151936x896 | 3 | 321.7 ms | 34.0 ms | `avx2.q8_0.gemv` |
 
+Q4_0 had no vectorized GEMV at all, so Q4_0 decode was scalar at every token
+count. With `avx2.q4_0.gemv` in place, measured per token on the same shapes and
+host (scalar 3.071 ms for gate/up, 96.282 ms for `lm_head`):
+
+| projection | tokens | scalar | SIMD | kernel |
+|---|---|---|---|---|
+| q/k/v/o 896x896 | 1 | 0.571 ms | 0.074 ms | `avx2.q4_0.gemv` |
+| gate/up 4864x896 | 1 | 3.071 ms | 0.410 ms | `avx2.q4_0.gemv` |
+| down 896x4864 | 1 | 3.103 ms | 0.401 ms | `avx2.q4_0.gemv` |
+| lm_head 151936x896 | 1 | 96.282 ms | 12.913 ms | `avx2.q4_0.gemv` |
+
+Q4_0 and Q8_0 land close together because the GEMV is bound by reading the same
+number of activation bytes per output row; Q4_0's halved payload does not halve
+the loop. The Q4_0 win is against *its own* scalar baseline, not against Q8_0.
+
+Decode is a single-token step, so it already took the GEMV below the old 1-3
+token guard and the guard widening does not change single-token latency. What the
+wider guard buys is batched serving: a 4-to-15 token batch on Q8_0 now stays on
+the GEMV instead of crossing into the blocked GEMM, which is measured 3-4x slower
+per token over that range. Q4_0 at one token is the other case that moved, since
+it had no GEMV at all before this change.
+
 End to end via `v2-prefill --features v2`, one requested thread, AMD EPYC-Turin
 (4 physical / 8 logical cores), release profile, Qwen2.5-0.5B Q8_0
 (`ca59ca7f13d0e15a8cfa77bd17e65d24f6844b554a7b6c12e07a5f89ff76844e`), greedy
-decode over 16 steps after reset, best of 3 runs: 56.7 ms/step at 512 cached
-tokens (17.65 tok/s) and 88.3 ms/step at 2048 (11.32 tok/s), against
-400 ms/step (2.5 tok/s) and 435 ms/step (2.3 tok/s) before this change. Report:
+decode over 16 steps after reset, median of 3 runs: 57.7 ms/step at 512 cached
+tokens (17.34 tok/s) and 89.3 ms/step at 2048 (11.20 tok/s), against
+400 ms/step (2.5 tok/s) and 435 ms/step (2.3 tok/s) before this change.
+`selected_kernel_ids` confirms `avx2.q8_0.gemv` ran in both cases. Report:
 `target/benchmark-reports/v2-decode-gemv.json`, which records the build, host,
 CPU identity and prompt hashes.
 

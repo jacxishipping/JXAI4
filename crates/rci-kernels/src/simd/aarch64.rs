@@ -214,3 +214,64 @@ pub(super) unsafe fn q8_row_dot(payload: &[u8], activations: &[f32]) -> f32 {
         lanes.into_iter().sum::<f32>()
     }
 }
+
+const Q4_BLOCK: usize = 32;
+const Q4_BLOCK_BYTES: usize = 18;
+
+/// Dot one compressed Q4_0 row with FP32 activations.
+///
+/// Q4_0 packs 32 values into 16 payload bytes: nibble `j & 15` is value `j` and
+/// nibble `j >> 4` is value `j + 16`, both offset by 8. A block is 18 bytes
+/// (2-byte FP16 scale plus 16 payload bytes). The arithmetic contract matches
+/// the Q8_0 GEMV and the scalar reference: exact integer widening, scale
+/// applied before the activation multiply, differing only in summation order.
+#[target_feature(enable = "neon")]
+pub(super) unsafe fn q4_row_dot(payload: &[u8], activations: &[f32]) -> f32 {
+    // SAFETY: caller supplies one validated row payload of whole 18-byte Q4_0
+    // blocks and an activation slice of equal element count. `vld1_u8` reads 8
+    // bytes at offsets 0 and 8 of the block's 16 payload bytes, so the union of
+    // both loads is exactly the payload and neither crosses it. Activation
+    // loads are 4-lane and stay inside the same 32-element block. The 2-byte
+    // scale read is exact. No pointer escapes, no global state touched.
+    unsafe {
+        debug_assert!(activations.len() % Q4_BLOCK == 0);
+        debug_assert_eq!(payload.len(), activations.len() / Q4_BLOCK * Q4_BLOCK_BYTES);
+        let mut total = vdupq_n_f32(0.);
+        // Nibbles are unsigned 0..=15; subtracting 8 in FP32 is exact for every
+        // value and matches the scalar `(nibble - 8)` integer subtraction.
+        let eight = vdupq_n_f32(8.);
+        let mask = vdup_n_u8(0x0f);
+        let blocks = activations.len() / Q4_BLOCK;
+        for block in 0..blocks {
+            let start = block * Q4_BLOCK_BYTES;
+            let d = rci_quant::half_to_f32(u16::from_le_bytes([
+                payload[start],
+                payload[start + 1],
+            ]));
+            let scale = vdupq_n_f32(d);
+            let quants = payload.as_ptr().add(start + 2);
+            let acts = activations.as_ptr().add(block * Q4_BLOCK);
+            for half in 0..2 {
+                let raw = vld1_u8(quants.add(half * 8));
+                let low = vand_u8(raw, mask);
+                let high = vshr_n_u8::<4>(raw);
+                // `group` 0 is the low nibble (values 0..16 of the block) and 1
+                // the high nibble (values 16..32); `half` selects the 8 values
+                // that the 8-byte load covered.
+                for (group, nibbles) in [low, high].into_iter().enumerate() {
+                    let wide = vmovl_u8(nibbles);
+                    let offset = group * 16 + half * 8;
+                    let lo = vsubq_f32(vcvtq_f32_u32(vmovl_u16(vget_low_u16(wide))), eight);
+                    let hi = vsubq_f32(vcvtq_f32_u32(vmovl_u16(vget_high_u16(wide))), eight);
+                    let a_lo = vld1q_f32(acts.add(offset));
+                    let a_hi = vld1q_f32(acts.add(offset + LANES));
+                    total = vaddq_f32(total, vmulq_f32(vmulq_f32(lo, scale), a_lo));
+                    total = vaddq_f32(total, vmulq_f32(vmulq_f32(hi, scale), a_hi));
+                }
+            }
+        }
+        let mut lanes = [0f32; LANES];
+        vst1q_f32(lanes.as_mut_ptr(), total);
+        lanes.into_iter().sum::<f32>()
+    }
+}

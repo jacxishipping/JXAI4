@@ -1,5 +1,5 @@
 use rci_kernels::{
-    quantized::{self, Fallback, Request},
+    quantized::{self, Fallback, Request, OUTPUT_TILE},
     simd,
 };
 use rci_quant::{QuantFormat, QuantMatrix};
@@ -68,16 +68,17 @@ fn tiled_quantized_matches_scalar_across_tiles_blocks_and_offsets() {
                     }
                     assert_eq!(guarded[0], 77.);
                     assert_eq!(guarded[1 + tokens * rows], 77.);
-                    if simd::available() && tokens >= 4 && rows >= 8 && columns >= 32 {
+                    // The crossover is structural: the blocked GEMM packs a full
+                    // OUTPUT_TILE of rows, so at fewer live tokens it wastes work.
+                    if simd::available()
+                        && tokens >= OUTPUT_TILE
+                        && rows >= 8
+                        && columns >= 32
+                    {
                         assert!(report.kernel_id.ends_with("gemm_tiled"));
                         assert!(report.fallback.is_none());
                     }
-                    if simd::available()
-                        && (1..4).contains(&tokens)
-                        && rows >= 8
-                        && columns >= 32
-                        && format == QuantFormat::Q8_0
-                    {
+                    if simd::available() && tokens < OUTPUT_TILE && rows >= 8 && columns >= 32 {
                         assert!(report.kernel_id.ends_with("gemv"));
                         assert!(report.fallback.is_none());
                     }
@@ -91,14 +92,16 @@ fn tiled_quantized_matches_scalar_across_tiles_blocks_and_offsets() {
 fn invalid_lengths_do_not_write_and_workspace_falls_back() {
     let storage = bytes(QuantFormat::Q8_0, 16, 32);
     let matrix = QuantMatrix::new(QuantFormat::Q8_0, 16, 32, &storage).unwrap();
-    let input = vec![1.; 128];
-    let mut output = vec![77.; 64];
+    // At OUTPUT_TILE tokens the blocked GEMM is selected and it needs the packed
+    // workspace, so an empty workspace must fall back rather than overrun.
+    let input = vec![1.; OUTPUT_TILE * 32];
+    let mut output = vec![77.; OUTPUT_TILE * 16];
     assert!(
         quantized::run(
             Request::Gemm {
                 weights: &matrix,
-                tokens: 4,
-                input: &input[..127],
+                tokens: OUTPUT_TILE,
+                input: &input[..OUTPUT_TILE * 32 - 1],
                 output: &mut output,
             },
             &mut [],
@@ -106,11 +109,11 @@ fn invalid_lengths_do_not_write_and_workspace_falls_back() {
         )
         .is_err()
     );
-    assert_eq!(output, vec![77.; 64]);
+    assert_eq!(output, vec![77.; OUTPUT_TILE * 16]);
     let report = quantized::run(
         Request::Gemm {
             weights: &matrix,
-            tokens: 4,
+            tokens: OUTPUT_TILE,
             input: &input,
             output: &mut output,
         },
@@ -261,6 +264,84 @@ fn q8_row_dot_matches_decoded_reference_at_every_lane_and_wide_width() {
         assert!(
             (f64::from(actual) - expected).abs() <= 1e-6 + expected.abs() * 1e-6,
             "lane {lane}: {actual} != {expected}"
+        );
+    }
+}
+
+#[test]
+fn q4_row_dot_matches_decoded_reference_at_every_lane_and_wide_width() {
+    if !simd::available() {
+        return;
+    }
+    let build = |columns: usize, seed: usize| -> (Vec<u8>, Vec<f32>) {
+        let mut payload = vec![0u8; columns / 32 * 18];
+        for (index, block) in payload.chunks_exact_mut(18).enumerate() {
+            // Vary the FP16 scale across blocks so a scale misread is visible.
+            let scale: [u8; 2] = match index % 3 {
+                0 => [0x00, 0x38],
+                1 => [0x00, 0xb4],
+                _ => [0x00, 0x2c],
+            };
+            block[..2].copy_from_slice(&scale);
+            // Vary every nibble independently: a low/high nibble swap or a
+            // dropped nibble changes the dot product.
+            for (offset, value) in block[2..].iter_mut().enumerate() {
+                *value = ((index * 37 + offset * 13 + seed) % 256) as u8;
+            }
+        }
+        let activations = (0..columns)
+            .map(|index| ((index * 7 + seed) % 23) as f32 / 11. - 1.)
+            .collect();
+        (payload, activations)
+    };
+    for columns in [32, 64, 96, 128, 896, 4864] {
+        for seed in [0, 5] {
+            let (payload, activations) = build(columns, seed);
+            let matrix = QuantMatrix::new(QuantFormat::Q4_0, 1, columns, &payload).unwrap();
+            let mut decoded = vec![0.; columns];
+            matrix.decode_row(0, &mut decoded).unwrap();
+            let expected: f64 = decoded
+                .iter()
+                .zip(&activations)
+                .map(|(w, x)| f64::from(*w) * f64::from(*x))
+                .sum();
+            let actual = simd::q4_row_dot(&payload, &activations).unwrap();
+            let sum_abs: f64 = decoded
+                .iter()
+                .zip(&activations)
+                .map(|(w, x)| f64::from(w.abs()) * f64::from(x.abs()))
+                .sum();
+            let allowance = 4. * columns as f64 * f64::from(f32::EPSILON) * sum_abs + 1e-6;
+            assert!(
+                (f64::from(actual) - expected).abs() <= allowance,
+                "columns {columns} seed {seed}: {actual} != {expected}, allowance {allowance}"
+            );
+        }
+    }
+    // Every one of the 32 quant positions alone, at full magnitude, so a nibble
+    // read from the wrong half of the block lands on the wrong activation and
+    // fails. Position j and j+16 live in the same byte's two nibble halves.
+    for position in 0..32 {
+        let mut payload = vec![0u8; 18];
+        payload[..2].copy_from_slice(&[0x00, 0x38]);
+        let byte = 2 + position % 16;
+        let value = 0x0f; // nibble 15 -> decoded +7
+        payload[byte] = if position < 16 { value } else { value << 4 };
+        let activations: Vec<f32> = (0..32)
+            .map(|index| if index == position { 2. } else { 0. })
+            .collect();
+        let matrix = QuantMatrix::new(QuantFormat::Q4_0, 1, 32, &payload).unwrap();
+        let mut decoded = vec![0.; 32];
+        matrix.decode_row(0, &mut decoded).unwrap();
+        let expected: f64 = decoded
+            .iter()
+            .zip(&activations)
+            .map(|(w, x)| f64::from(*w) * f64::from(*x))
+            .sum();
+        let actual = simd::q4_row_dot(&payload, &activations).unwrap();
+        assert!(
+            (f64::from(actual) - expected).abs() <= 1e-6 + expected.abs() * 1e-6,
+            "position {position}: {actual} != {expected}"
         );
     }
 }

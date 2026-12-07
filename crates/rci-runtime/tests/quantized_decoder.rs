@@ -186,10 +186,17 @@ fn compressed_embeddings_and_all_projections_match_expanded_decoder_across_chunk
                 assert_eq!(actual.len(), 5);
                 actual.reset().unwrap();
                 expected.reset().unwrap();
-                assert_eq!(
-                    actual.step(&ids).unwrap().logits.as_slice(),
-                    expected.step(&ids).unwrap().logits.as_slice()
-                );
+                // Reset must reproduce the retained-state result. Compare with
+                // the same tolerance as the loop above: below OUTPUT_TILE tokens
+                // the compressed projections take the SIMD GEMV, which
+                // reassociates the FP32 reduction, while the expanded decoder
+                // stays on the bit-exact GEMM. The claim under test is that
+                // reset restores identical state, not identical summation order.
+                let after_reset = actual.step(&ids).unwrap();
+                let fresh = expected.step(&ids).unwrap();
+                for (a, b) in after_reset.logits.as_slice().iter().zip(fresh.logits.as_slice()) {
+                    assert!((a - b).abs() <= 3e-5 * (1. + b.abs()), "{a} != {b}");
+                }
             }
         }
     }
