@@ -15,7 +15,7 @@ is explicitly authorized, so the checkpoint is recorded as data and verified by
 
 | Property | Value |
 |---|---|
-| Commit | `55281bd50e5ae9b50b19fbcf1459241f101c09f0` (`55281bd`) |
+| Checkpoint commit | `55281bd50e5ae9b50b19fbcf1459241f101c09f0` (`55281bd`) |
 | Tree | `4bc0ad631cf60895c791b8f3b447ea606244103b` |
 | Rust source fingerprint | `4f7a6a96ed1d0ebdee02571d9852a8443713fa21b29d3cb8b8796665c5e4146d` |
 | Version | `3.0.0` |
@@ -26,7 +26,10 @@ is explicitly authorized, so the checkpoint is recorded as data and verified by
 
 ## What this checkpoint asserts
 
-- Working tree clean at the commit above; no uncommitted or untracked work.
+- Working tree clean; no uncommitted or untracked work.
+- Validation-relevant paths identical to the checkpoint commit. Note that `HEAD`
+  legitimately advances past `55281bd` as documentation and scripts are added —
+  this file itself is such a commit. The checkpoint pins *content*, not position.
 - Rust sources, manifests (`Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml`), and
   all three API baselines (`docs/api`, `docs/api-v2`, `docs/api-v3`) unchanged
   relative to the checkpoint commit.
