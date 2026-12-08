@@ -1,0 +1,34 @@
+   Compiling version_check v0.9.5
+   Compiling proc-macro2 v1.0.107
+   Compiling typenum v1.20.1
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling serde_core v1.0.229
+   Compiling rustix v0.38.44
+    Checking bitflags v2.13.2
+   Compiling zmij v1.0.23
+   Compiling serde v1.0.229
+   Compiling serde_json v1.0.157
+   Compiling generic-array v0.14.7
+    Checking linux-raw-sys v0.4.15
+   Compiling libc v0.2.191
+   Compiling cfg-if v1.0.5
+   Compiling cpufeatures v0.2.17
+    Checking itoa v1.0.19
+    Checking memchr v2.8.3
+    Checking raw-cpuid v11.6.0
+   Compiling syn v3.0.10
+    Checking rci-attention v3.0.0 (/root/.openclaw/workspace/coordinator/JXAI4/crates/rci-attention)
+    Checking rci-quant v3.0.0 (/root/.openclaw/workspace/coordinator/JXAI4/crates/rci-quant)
+    Checking block-buffer v0.10.4
+    Checking crypto-common v0.1.7
+    Checking digest v0.10.7
+    Checking sha2 v0.10.9
+   Compiling rci-bench v3.0.0 (/root/.openclaw/workspace/coordinator/JXAI4/crates/rci-bench)
+    Checking memmap2 v0.9.12
+   Compiling serde_derive v1.0.229
+    Checking rci-memory v3.0.0 (/root/.openclaw/workspace/coordinator/JXAI4/crates/rci-memory)
+    Checking rci-hardware v3.0.0 (/root/.openclaw/workspace/coordinator/JXAI4/crates/rci-hardware)
+    Checking rci-kernels v3.0.0 (/root/.openclaw/workspace/coordinator/JXAI4/crates/rci-kernels)
+ Documenting rci-bench v3.0.0 (/root/.openclaw/workspace/coordinator/JXAI4/crates/rci-bench)
+    Finished `dev` profile [unoptimized] target(s) in 4.18s

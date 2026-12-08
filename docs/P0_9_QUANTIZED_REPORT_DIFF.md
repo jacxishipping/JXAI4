@@ -1,6 +1,7 @@
 # P0-9: `QuantizedReport` snapshot difference
 
-Status: **analysis complete, regeneration pending a compatible host.**
+Status: **regenerated (`docs/api-v3`).** See `docs/API_BASELINE_PROVENANCE.md` for
+toolchain and revision provenance.
 Owner decision 2026-12-08 required five steps for this type, because it is not a
 pure addition:
 
@@ -124,7 +125,30 @@ This is separate from, and in addition to, the regeneration itself. Regeneration
 without fixing the selector would produce correct v3 snapshots that CI still never
 reads.
 
-## 5. Regeneration route (steps 4-5)
+## 5. A finding that changes the priority of this whole item
+
+v2 **already records the correct shape.** For `QuantizedReport`:
+
+| Comparison | diff lines |
+|---|---|
+| v1 → v2 | 9 |
+| v2 → v3 | **0** |
+
+v2 lists all nine fields including
+`kernels: alloc::vec::Vec<rci_kernels::quantized::SelectionReport>`
+(`docs/api-v2/x86_64-unknown-linux-gnu/rci-runtime.txt:457-465`) and no `Copy`/`Eq`
+impls for the type. Confirmed on both targets.
+
+So the P0-9 problem was never a missing change in the code, and never a defect in
+v2. **The code was already correct and v2 already captured it.** The actual defect
+was that CI consulted the *v1* baseline because of the selector at
+`public-api.yml:26`. Regeneration was therefore necessary only to create a v3
+directory that CI can be pointed at, not to correct any API observation.
+
+That distinction matters for classification: this item is documentation and CI
+plumbing, not implementation work.
+
+## 6. Regeneration route (steps 4-5)
 
 Two routes were proven viable offline; neither patches a dependency nor edits
 `Cargo.lock`.
@@ -160,7 +184,7 @@ three removed impls, plus the new `hf_tokenizer`/`tokenizer_sidecar` modules. If
 **Totals measured at HEAD across both targets:** 339 changed lines vs `docs/api-v2`,
 776 vs `docs/api`. 20/26 files differ from v2, 22/26 from v1. Both targets identical.
 
-## 6. Unverified, stated plainly
+## 7. Unverified, stated plainly
 
 - **v1's true generating revision.** Its fingerprint belongs to `bac79680`
   (tag `v1.0.0`), which is **absent** from this repository's object database: the
@@ -175,8 +199,12 @@ three removed impls, plus the new `hf_tokenizer`/`tokenizer_sidecar` modules. If
 
 ## Blocker, stated precisely
 
-`cargo-public-api`'s dependency chain pulls `curl-sys`, which builds against the
-system OpenSSL; this host has 4.0.3, which it cannot build against. Two offline
-routes around this are proven above, so the blocker is **resolved for content** and
-remains a **sequencing decision**: regenerate v3 snapshots, and fix the CI selector
-at `public-api.yml:26` so CI reads them.
+**Resolved.** The `curl-sys`/OpenSSL 4.0.3 incompatibility was worked around
+without weakening verification: the pinned `cargo-public-api 0.44.2` was built
+against a genuine OpenSSL 3.5.9 prefix, and a pure-library rendering agreed
+**26/26 files** with it, with `report.json` byte-identical. `Cargo.lock` was not
+modified and no dependency was patched.
+
+`docs/api-v3/` now exists with 26 files, `--check` passes against it, and
+`public-api.yml` selects it for `3.0.0` while still selecting `docs/api` for 1.x
+and `docs/api-v2` for 2.x.

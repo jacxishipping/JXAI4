@@ -23,7 +23,36 @@ jobs:
       - name: Compare both target APIs
         run: |
           python3 -m unittest discover -s scripts -p test_public_api_snapshot.py
-          baseline="$(python3 -c 'import tomllib; from pathlib import Path; version=tomllib.loads(Path("Cargo.toml").read_text())["workspace"]["package"]["version"]; print("docs/api-v2" if version.startswith("2.") else "docs/api")')"
+          # Baseline selection is an explicit, closed mapping keyed on the major
+          # version. It previously read
+          # `"docs/api-v2" if version.startswith("2.") else "docs/api"`, which
+          # meant 3.0.0 silently fell through to the v1 baseline and compared
+          # this workspace against a two-major-version-old observation. That
+          # could never pass, so the failure surfaced as an unexplained API
+          # review failure rather than as a missing baseline. An unrecognised
+          # major now fails loudly here instead of guessing.
+          baseline="$(python3 - <<'PY'
+          import sys, tomllib
+          from pathlib import Path
+
+          baselines = {"1": "docs/api", "2": "docs/api-v2", "3": "docs/api-v3"}
+          version = tomllib.loads(Path("Cargo.toml").read_text())["workspace"]["package"]["version"]
+          major = version.split(".")[0]
+          if major not in baselines:
+              sys.exit(
+                  f"No API baseline is registered for major version {major} "
+                  f"(workspace version {version}). Add an entry to the "
+                  f"baselines mapping in this workflow and generate the "
+                  f"snapshots deliberately; do not fall back to an older "
+                  f"baseline."
+              )
+          chosen = baselines[major]
+          if not Path(chosen).is_dir():
+              sys.exit(f"Selected API baseline {chosen} for {version} does not exist.")
+          print(chosen)
+          PY
+          )"
+          echo "API baseline for this workspace: $baseline"
           python3 scripts/public_api_snapshot.py --renderer "$HOME/.cargo/bin/cargo-public-api" \
             --output-directory "$RUNNER_TEMP/api-review" --check "$baseline"
       - uses: actions/upload-artifact@v4

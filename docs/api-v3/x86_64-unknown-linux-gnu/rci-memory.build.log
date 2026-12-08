@@ -1,0 +1,4 @@
+   Compiling rustix v0.38.44
+    Checking linux-raw-sys v0.4.15
+ Documenting rci-memory v3.0.0 (/root/.openclaw/workspace/coordinator/JXAI4/crates/rci-memory)
+    Finished `dev` profile [unoptimized] target(s) in 1.20s
