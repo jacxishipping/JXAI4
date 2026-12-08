@@ -53,6 +53,9 @@ this release, 25 by the documented rule), 37 closed (27 error enums, 10 fixed
 vocabularies). 42 match blocks without a wildcard arm that reference an annotated
 enum - an **upper bound**, resolved by the compiler in P0-3.
 
+*(Baseline figure. The live count is 68 after P0-4 added `ProfileKind` and
+`SidecarError`; see that section. P0-3's 29/37 split is unchanged.)*
+
 **Acceptance (met)**
 - Every enum appears with path, line, variant count, classification and site count.
 - Count reproducible by a committed script; a bug found while building it
@@ -128,7 +131,7 @@ or lost a variant.
 
 ---
 
-## P0-4. Tokenizer sidecar infrastructure
+## P0-4. Tokenizer sidecar infrastructure — **COMPLETE**
 
 **Why:** the authorized sidecar decision. This is **asset plumbing**, not
 tokenizer logic - deliberately separated so P0-5 cannot smuggle in asset handling.
@@ -153,8 +156,37 @@ tokenizer logic - deliberately separated so P0-5 cannot smuggle in asset handlin
 - `docs/compatibility.json` schema version bumps with the new optional field.
 - A checkpoint without a sidecar still loads exactly as before.
 
-**Verification:** four tests - present-and-matching, absent, missing-file,
-hash-mismatch.
+**Verification:** `scripts/p0_4_acceptance.sh`, plus 10 tests in
+`crates/rci-runtime/tests/tokenizer_sidecar.rs` (the four required cases, both
+presence-never-selects cases, and error-precedence cases).
+
+**Result (2026-12-08)**
+
+Implementation: `crates/rci-runtime/src/tokenizer_sidecar.rs`, with
+`SidecarAsset` + `Checkpoint::tokenizer_sidecar` in
+`crates/rci-model/src/compatibility.rs`. 449 workspace tests pass, 0 failures;
+`schema_version` 3; all 7 checkpoints declare no sidecar.
+
+Verification is deliberately ignorant of which profiles exist. Callers supply a
+`ProfileKind`:
+
+- `GgufOnly` returns `Ok(None)` **even when a valid sidecar is on disk**, so
+  presence never selects the profile and an unused asset cannot fail a load.
+- `RequiresSidecar` fails with `NotDeclared`, `Missing`, `Unreadable`,
+  `LengthMismatch` or `DigestMismatch` - one named error per failure mode.
+
+That split keeps this task revertible and lets P0-5 add the HF profile without
+editing the verification logic. No HF vocabulary, no new dependency (reuses the
+existing `sha2`).
+
+Sidecar digest is checkpoint identity: `tokenizer_sidecar` is in
+`IDENTITY_FIELDS`, and the gate was proven to reject a mutated digest.
+
+**Enum inventory update:** 66 -> 68 (`ProfileKind` closed, `SidecarError`
+closed-error). P0-3's annotation set is unchanged at 29/37. The merge gate now
+asserts "no enum removed, every addition classified" rather than a frozen count,
+and requires an `Extensible:` rationale on each `#[non_exhaustive]` enum - not on
+closed ones, which would have forced edits to the 27 error enums.
 
 ---
 
