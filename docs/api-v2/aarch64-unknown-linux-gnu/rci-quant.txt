@@ -31,6 +31,7 @@ impl core::panic::unwind_safe::RefUnwindSafe for rci_quant::QuantError
 impl core::panic::unwind_safe::UnwindSafe for rci_quant::QuantError
 pub enum rci_quant::QuantFormat
 pub rci_quant::QuantFormat::BF16
+pub rci_quant::QuantFormat::F16
 pub rci_quant::QuantFormat::Q4_0
 pub rci_quant::QuantFormat::Q8_0
 impl rci_quant::QuantFormat
@@ -38,7 +39,9 @@ pub const fn rci_quant::QuantFormat::block_bytes(self) -> usize
 pub const fn rci_quant::QuantFormat::block_elements(self) -> usize
 pub fn rci_quant::QuantFormat::from_gguf_type_id(id: u32) -> core::result::Result<Self, rci_quant::QuantError>
 pub const fn rci_quant::QuantFormat::gguf_type_id(self) -> u32
+pub const fn rci_quant::QuantFormat::is_scalar_float(self) -> bool
 pub fn rci_quant::QuantFormat::row_bytes(self, columns: usize) -> core::result::Result<usize, rci_quant::QuantError>
+pub const fn rci_quant::QuantFormat::short_name(self) -> &'static str
 impl core::clone::Clone for rci_quant::QuantFormat
 pub fn rci_quant::QuantFormat::clone(&self) -> rci_quant::QuantFormat
 impl core::cmp::Eq for rci_quant::QuantFormat

@@ -145,7 +145,10 @@ pub(crate) fn run_with_capabilities(
         && columns >= 32;
     let fallback = if !optimized {
         Some(Fallback::ScalarPolicy)
-    } else if weights.format() == QuantFormat::BF16 {
+    } else if weights.format().is_scalar_float() {
+        // F16 and BF16 retain one element per two bytes with no block scale, so
+        // there is no gathered-block SIMD path to select. Reported as a storage
+        // limitation, distinct from a missing CPU feature.
         Some(Fallback::StorageFormat)
     } else if !feature_usable || !simd::available() {
         // Report the missing feature even for small shapes: it is the reason the
@@ -164,6 +167,7 @@ pub(crate) fn run_with_capabilities(
     let scalar_id = match weights.format() {
         QuantFormat::Q4_0 => "scalar.q4_0.gemm",
         QuantFormat::Q8_0 => "scalar.q8_0.gemm",
+        QuantFormat::F16 => "scalar.f16.gemm",
         QuantFormat::BF16 => "scalar.bf16.gemm",
     };
     let mut report = SelectionReport {

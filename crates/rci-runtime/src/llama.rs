@@ -513,11 +513,11 @@ pub(crate) fn load_arch<R: Read + Seek>(
                 && m.shape.len() == 2
                 && matches!(
                     tensor.tensor_type,
-                    TensorType::Q4_0 | TensorType::Q8_0 | TensorType::BF16
+                    TensorType::Q4_0 | TensorType::Q8_0 | TensorType::F16 | TensorType::BF16
                 ))
         {
             return Err(LlamaLoadError::Unsupported(format!(
-                "{}: {:?}; expected F32, or Q4_0/Q8_0/BF16 for matrices in dense loader",
+                "{}: {:?}; expected F32, or Q4_0/Q8_0/F16/BF16 for matrices in dense loader",
                 m.name, tensor.tensor_type
             )));
         }
@@ -545,6 +545,7 @@ pub(crate) fn load_arch<R: Read + Seek>(
             let format = match tensor.tensor_type {
                 TensorType::Q4_0 => QuantFormat::Q4_0,
                 TensorType::Q8_0 => QuantFormat::Q8_0,
+                TensorType::F16 => QuantFormat::F16,
                 TensorType::BF16 => QuantFormat::BF16,
                 _ => unreachable!("types checked in preflight"),
             };

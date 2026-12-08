@@ -235,6 +235,9 @@ fn retained(format: Option<QuantFormat>) -> (Vec<DecoderWeight>, Vec<OwnedTensor
                     }
                 }
             }
+            // Not exercised here: this fixture's matrix set is generated from Q4/Q8/BF16
+            // callers only, so F16 has no synthesised payload in this test.
+            QuantFormat::F16 => unreachable!("Q4/Q8/BF16 fixture"),
         }
         let q = QuantMatrix::new(format, rows, cols, &raw).unwrap();
         let mut decoded = vec![0.; rows * cols];

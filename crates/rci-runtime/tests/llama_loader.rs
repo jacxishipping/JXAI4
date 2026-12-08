@@ -253,7 +253,9 @@ fn q4_q8_gguf_matrices_stay_compressed_and_match_expanded_weights_including_tied
                     for block in 0..blocks {
                         raw.extend(0x2400u16.to_le_bytes());
                         match format {
-                            QuantFormat::BF16 => unreachable!("Q4/Q8 fixture"),
+                            QuantFormat::BF16 | QuantFormat::F16 => {
+                                unreachable!("Q4/Q8 fixture")
+                            }
                             QuantFormat::Q4_0 => {
                                 let codes: Vec<u8> = (0..16)
                                     .map(|k| ((block * 7 + index * 3 + k * 11) % 256) as u8)

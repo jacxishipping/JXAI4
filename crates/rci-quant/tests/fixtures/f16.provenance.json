@@ -1,0 +1,13 @@
+{
+  "reference": "LM Studio 2.86.0 bundled llama.cpp ggml",
+  "library": "libggml-base.so",
+  "library_sha256": "46df58ba16cd99d09631d3c25350cccf26722f48d051762088919fdf844bbb1d",
+  "symbol": "ggml_fp16_to_fp32_row",
+  "files": {
+    "f16.decoded.bin": {
+      "bytes": 262144,
+      "sha256": "b636c5716ff84d972782faf02d0194cb8951526bea4cc487082feb47b1860ddf"
+    }
+  },
+  "f16_input": "all uint16 encodings in increasing order, including NaN payloads"
+}

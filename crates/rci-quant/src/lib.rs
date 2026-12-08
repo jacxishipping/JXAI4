@@ -1,13 +1,16 @@
-//! Checked little-endian GGML Q4_0/Q8_0 and BF16 retained storage and compute.
-//! Weight bytes remain compressed; compute decodes individual blocks without
-//! full matrix expansion, allocation, SIMD, threads or activation quantization.
+//! Checked little-endian GGML Q4_0/Q8_0, F16 and BF16 retained storage and
+//! compute. Weight bytes remain compressed; compute decodes individual blocks
+//! without full matrix expansion, allocation, SIMD, threads or activation
+//! quantization.
 #![deny(unsafe_code)]
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-/// Retained weight format. BF16 is a floating-point format, not block quantization.
+/// Retained weight format. F16 and BF16 are floating-point formats, not block
+/// quantization, so each stores one element per two bytes with no block scale.
 pub enum QuantFormat {
     Q4_0,
     Q8_0,
+    F16,
     BF16,
 }
 impl QuantFormat {
@@ -15,12 +18,13 @@ impl QuantFormat {
         match self {
             Self::Q4_0 => 2,
             Self::Q8_0 => 8,
+            Self::F16 => 1,
             Self::BF16 => 30,
         }
     }
     pub const fn block_elements(self) -> usize {
         match self {
-            Self::BF16 => 1,
+            Self::F16 | Self::BF16 => 1,
             Self::Q4_0 | Self::Q8_0 => 32,
         }
     }
@@ -28,18 +32,34 @@ impl QuantFormat {
         match self {
             Self::Q4_0 => 18,
             Self::Q8_0 => 34,
-            Self::BF16 => 2,
+            Self::F16 | Self::BF16 => 2,
         }
     }
     pub fn from_gguf_type_id(id: u32) -> Result<Self, QuantError> {
         match id {
+            1 => Ok(Self::F16),
             2 => Ok(Self::Q4_0),
             8 => Ok(Self::Q8_0),
             30 => Ok(Self::BF16),
             _ => Err(QuantError::UnsupportedType(id)),
         }
     }
+    /// True for formats that store one floating-point element per block, with no
+    /// block scale. These use per-element decode paths rather than block decode.
+    pub const fn is_scalar_float(self) -> bool {
+        matches!(self, Self::F16 | Self::BF16)
+    }
+    /// Short format name for `SelectionReport` kernel identifiers.
+    pub const fn short_name(self) -> &'static str {
+        match self {
+            Self::Q4_0 => "q4_0",
+            Self::Q8_0 => "q8_0",
+            Self::F16 => "f16",
+            Self::BF16 => "bf16",
+        }
+    }
     /// Every row must contain complete blocks; no ceil or padded reinterpretation.
+    /// Scalar float formats have block width one, so every width is representable.
     pub fn row_bytes(self, columns: usize) -> Result<usize, QuantError> {
         if columns % self.block_elements() != 0 {
             return Err(QuantError::BlockWidth);
@@ -65,7 +85,7 @@ impl std::fmt::Display for QuantError {
         match self {
             Self::UnsupportedType(id) => write!(
                 f,
-                "unsupported GGUF quantization type {id}; expected Q4_0 (2), Q8_0 (8) or BF16 (30)"
+                "unsupported GGUF quantization type {id}; expected F16 (1), Q4_0 (2), Q8_0 (8) or BF16 (30)"
             ),
             Self::BlockWidth => write!(f, "quantized row width must be a multiple of 32"),
             Self::Overflow => write!(f, "quantized tensor size overflow"),
@@ -76,7 +96,7 @@ impl std::fmt::Display for QuantError {
                 write!(f, "nonfinite FP16 scale in quantized block {block}")
             }
             Self::NonFiniteWeight { element } => {
-                write!(f, "nonfinite BF16 weight at element {element}")
+                write!(f, "nonfinite floating-point weight at element {element}")
             }
             Self::Index => write!(f, "quantized row index outside matrix"),
             Self::BudgetExceeded => write!(f, "compressed weight payload budget exceeded"),
@@ -118,15 +138,28 @@ fn half(bits: u16) -> f32 {
         } else {
             u32::from(exponent) + 112
         };
-        f32::from_bits(sign | (exponent << 23) | (u32::from(fraction) << 13))
+        let mut payload = u32::from(fraction) << 13;
+        if exponent == 255 && fraction != 0 {
+            // A binary16 signalling NaN must widen to a binary32 *quiet* NaN.
+            // Hardware conversion (`vcvtph2ps`) and ggml's reference table both
+            // set the quiet bit, and passing an sNaN through would make any
+            // subsequent arithmetic trap or re-quiet unpredictably. This costs
+            // exactly the 1022 sNaN encodings; every other encoding is untouched.
+            payload |= 1 << 22;
+        }
+        f32::from_bits(sign | (exponent << 23) | payload)
     }
 }
 fn scale(block: &[u8]) -> f32 {
     half(u16::from_le_bytes([block[0], block[1]]))
 }
+/// Decode one block of a block-quantized format. Scalar-float formats do not use
+/// this path; they decode per element via `scalar_float`.
 fn decode(format: QuantFormat, block: &[u8], out: &mut [f32; 32]) {
     match format {
-        QuantFormat::BF16 => out[0] = bf16(block),
+        QuantFormat::F16 | QuantFormat::BF16 => {
+            unreachable!("scalar-float formats decode per element, not per block")
+        }
         QuantFormat::Q4_0 => {
             let d = scale(block);
             for j in 0..16 {
@@ -140,6 +173,15 @@ fn decode(format: QuantFormat, block: &[u8], out: &mut [f32; 32]) {
                 out[j] = f32::from(i8::from_ne_bytes([block[2 + j]])) * d;
             }
         }
+    }
+}
+/// Widen one scalar-float block. F16 and BF16 share block bytes two but differ in
+/// encoding, so this is the single place the choice is made.
+fn scalar_float(format: QuantFormat, block: &[u8]) -> f32 {
+    match format {
+        QuantFormat::F16 => half(u16::from_le_bytes([block[0], block[1]])),
+        QuantFormat::BF16 => bf16(block),
+        _ => unreachable!("scalar_float is only called for F16 and BF16"),
     }
 }
 /// Owns compressed output-major rows without a decoded matrix allocation.
@@ -193,9 +235,9 @@ impl OwnedQuantMatrix {
     }
 }
 /// Immutable validated output-major rows. In GGUF, dimensions are `[columns,rows]`.
-/// Dimensions may be zero; lengths must match exactly and every block's FP16
-/// scale must be finite. Signed and subnormal scales are supported. BF16 rows
-/// may have any width; every stored BF16 value must be finite.
+/// Dimensions may be zero; lengths must match exactly and every quantized block's
+/// FP16 scale must be finite. Signed and subnormal scales are supported. F16 and
+/// BF16 rows may have any width; every stored scalar-float value must be finite.
 #[derive(Debug, Clone, Copy)]
 pub struct QuantMatrix<'a> {
     format: QuantFormat,
@@ -218,8 +260,8 @@ impl<'a> QuantMatrix<'a> {
             rows.checked_mul(row_bytes).ok_or(QuantError::Overflow)?,
         )?;
         for (index, block) in data.chunks_exact(format.block_bytes()).enumerate() {
-            if format == QuantFormat::BF16 {
-                if !bf16(block).is_finite() {
+            if format.is_scalar_float() {
+                if !scalar_float(format, block).is_finite() {
                     return Err(QuantError::NonFiniteWeight { element: index });
                 }
             } else if !scale(block).is_finite() {
@@ -252,7 +294,7 @@ impl<'a> QuantMatrix<'a> {
         block: usize,
         output: &mut [f32; 32],
     ) -> Result<(), QuantError> {
-        if row >= self.rows || self.format == QuantFormat::BF16 || block >= self.columns / 32 {
+        if row >= self.rows || self.format.is_scalar_float() || block >= self.columns / 32 {
             return Err(QuantError::Index);
         }
         let start = row * self.row_bytes + block * self.format.block_bytes();
@@ -265,7 +307,7 @@ impl<'a> QuantMatrix<'a> {
     }
     /// Borrow one row's raw block payload for numeric SIMD consumers. The slice
     /// is exactly `row_bytes` long and stays compressed; no values are decoded
-    /// here. BF16 rows expose their two-byte elements as stored.
+    /// here. F16 and BF16 rows expose their two-byte elements as stored.
     pub fn row_payload(&self, row: usize) -> Result<&'a [u8], QuantError> {
         if row >= self.rows {
             return Err(QuantError::Index);
@@ -279,9 +321,9 @@ impl<'a> QuantMatrix<'a> {
         }
         exact(out.len(), self.columns)?;
         let data = &self.data[row * self.row_bytes..(row + 1) * self.row_bytes];
-        if self.format == QuantFormat::BF16 {
+        if self.format.is_scalar_float() {
             for (bytes, value) in data.chunks_exact(2).zip(out) {
-                *value = bf16(bytes);
+                *value = scalar_float(self.format, bytes);
             }
             return Ok(());
         }
@@ -331,9 +373,9 @@ impl<'a> QuantMatrix<'a> {
     fn dot_valid(&self, row: usize, input: &[f32]) -> f32 {
         let data = &self.data[row * self.row_bytes..(row + 1) * self.row_bytes];
         let mut sum = 0f32;
-        if self.format == QuantFormat::BF16 {
+        if self.format.is_scalar_float() {
             for (bytes, activation) in data.chunks_exact(2).zip(input) {
-                sum += bf16(bytes) * activation;
+                sum += scalar_float(self.format, bytes) * activation;
             }
             return sum;
         }

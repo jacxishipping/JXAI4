@@ -1398,7 +1398,7 @@ impl Run<'_> {
                 self.check_cancelled()?;
                 let q = b.view();
                 let workspace_elements =
-                    if dims[0] >= 4 && q.rows() >= 8 && q.format() != QuantFormat::BF16 {
+                    if dims[0] >= 4 && q.rows() >= 8 && !q.format().is_scalar_float() {
                         quantized::workspace_elements(dims[0], q.columns())
                             .ok_or(DecoderError::BudgetExceeded)?
                     } else {

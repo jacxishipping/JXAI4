@@ -55,6 +55,46 @@ fn shared_compute_context_preserves_quantized_logits_at_each_thread_count() {
         }
     }
 }
+/// Narrow an f32 to IEEE binary16 with round-to-nearest-even, for building
+/// fixtures. Panics outside the finite binary16 range, which the fixture never is.
+fn f32_to_f16(value: f32) -> u16 {
+    let bits = value.to_bits();
+    let sign = ((bits >> 16) & 0x8000) as u16;
+    let exponent = ((bits >> 23) & 0xff) as i32;
+    let mantissa = bits & 0x7f_ffff;
+    if exponent == 255 {
+        // Infinity or NaN: carry a quiet NaN rather than guessing a payload.
+        return sign | 0x7c00 | if mantissa != 0 { 0x200 } else { 0 };
+    }
+    let unbiased = exponent - 127;
+    if unbiased > 15 {
+        panic!("fixture value {value} overflows binary16");
+    }
+    if unbiased < -14 {
+        // Subnormal binary16, or underflow to signed zero.
+        let shift = (-14 - unbiased) as u32;
+        if shift > 24 {
+            return sign;
+        }
+        let full = (mantissa | 0x80_0000) >> (shift + 13);
+        let remainder = (mantissa | 0x80_0000) & ((1u32 << (shift + 13)) - 1);
+        let half = 1u32 << (shift + 12);
+        // Round to nearest, ties to even.
+        let rounded = if remainder > half || (remainder == half && full & 1 == 1) {
+            full + 1
+        } else {
+            full
+        };
+        return sign | rounded as u16;
+    }
+    let half_bits = (mantissa >> 13) as u16;
+    let remainder = mantissa & 0x1fff;
+    let mut out = sign | (((unbiased + 15) as u16) << 10) | half_bits;
+    if remainder > 0x1000 || (remainder == 0x1000 && half_bits & 1 == 1) {
+        out += 1;
+    }
+    out
+}
 fn config() -> DecoderConfig {
     DecoderConfig {
         vocabulary: 7,
@@ -93,7 +133,7 @@ fn weights(format: QuantFormat, mixed: bool) -> (DecoderWeights, DecoderWeights)
             (dims[1], dims[0])
         };
         let mut bytes = vec![0; rows * format.row_bytes(cols).unwrap()];
-        if format == QuantFormat::BF16 {
+        if format.is_scalar_float() {
             for row in 0..rows {
                 for col in 0..cols {
                     let offset = if index == 0 {
@@ -101,7 +141,16 @@ fn weights(format: QuantFormat, mixed: bool) -> (DecoderWeights, DecoderWeights)
                     } else {
                         col * rows + row
                     };
-                    let bits = (tensor.as_slice()[offset].to_bits() >> 16) as u16;
+                    let value = tensor.as_slice()[offset];
+                    // BF16 keeps the high half of the f32 encoding; F16 needs a
+                    // real narrow, so it is rounded (ties-to-even) rather than
+                    // truncated. The fixture values are multiples of 1/64, which
+                    // are exactly representable in both formats.
+                    let bits = if format == QuantFormat::BF16 {
+                        (value.to_bits() >> 16) as u16
+                    } else {
+                        f32_to_f16(value)
+                    };
                     let target = (row * cols + col) * 2;
                     bytes[target..target + 2].copy_from_slice(&bits.to_le_bytes());
                 }
@@ -111,7 +160,7 @@ fn weights(format: QuantFormat, mixed: bool) -> (DecoderWeights, DecoderWeights)
                 block[..2].copy_from_slice(&0x2400u16.to_le_bytes()); // exact scale 1/64
                 for (i, code) in block[2..].iter_mut().enumerate() {
                     *code = match format {
-                        QuantFormat::BF16 => unreachable!("Q4/Q8 fixture"),
+                        QuantFormat::BF16 | QuantFormat::F16 => unreachable!("Q4/Q8 fixture"),
                         QuantFormat::Q4_0 => ((i + block_index * 3 + index) % 256) as u8,
                         QuantFormat::Q8_0 => {
                             ((i as i32 * 7 + block_index as i32 + index as i32) % 23 - 11) as i8
@@ -148,7 +197,12 @@ fn weights(format: QuantFormat, mixed: bool) -> (DecoderWeights, DecoderWeights)
 }
 #[test]
 fn compressed_embeddings_and_all_projections_match_expanded_decoder_across_chunks() {
-    for format in [QuantFormat::Q4_0, QuantFormat::Q8_0, QuantFormat::BF16] {
+    for format in [
+        QuantFormat::Q4_0,
+        QuantFormat::Q8_0,
+        QuantFormat::F16,
+        QuantFormat::BF16,
+    ] {
         for mixed in [false, true] {
             for chunks in [vec![5], vec![1; 5], vec![2, 3]] {
                 let (compressed, expanded) = weights(format, mixed);
@@ -218,7 +272,12 @@ fn compressed_payload_admission_is_enforced_before_cache_allocation() {
 
 #[test]
 fn compressed_weights_execute_with_block_staging_and_identify_both_direct_paths() {
-    for format in [QuantFormat::Q4_0, QuantFormat::Q8_0, QuantFormat::BF16] {
+    for format in [
+        QuantFormat::Q4_0,
+        QuantFormat::Q8_0,
+        QuantFormat::F16,
+        QuantFormat::BF16,
+    ] {
         for mixed in [false, true] {
             let (compressed, expanded) = weights(format, mixed);
             let mut actual = IncrementalDecoder::new_with_blocks(compressed, BUDGET, 3).unwrap();
@@ -252,7 +311,12 @@ fn compressed_weights_execute_with_block_staging_and_identify_both_direct_paths(
 #[test]
 fn compressed_weight_payload_is_shared_between_independent_decoders() {
     use std::sync::Arc;
-    for format in [QuantFormat::Q4_0, QuantFormat::Q8_0, QuantFormat::BF16] {
+    for format in [
+        QuantFormat::Q4_0,
+        QuantFormat::Q8_0,
+        QuantFormat::F16,
+        QuantFormat::BF16,
+    ] {
         for mixed in [false, true] {
             let (compressed, _) = weights(format, mixed);
             let shared = Arc::new(compressed);

@@ -76,3 +76,46 @@ regenerated all 26 target/crate snapshots without a signature change, verified
 the checkpoint identity ledger and published versioned API HTML. The release
 qualification bundle and publication record retain the complete decisions and
 limits. The initial snapshot manifest remains attributed to its original capture.
+
+
+## W3 F16 addition (2026-12-08)
+
+Intentional baseline update, reviewed line by line. The preceding baseline is
+retained at `00c5ec4bc6eaf2de7a5d063b3209fd409ff5f886`; the files replaced were
+`docs/api-v2/{x86_64,aarch64}-unknown-linux-gnu/rci-quant.txt`
+(sha256 `4675184bac226968bf282d87b919b30badabf011fd91e82734ad84516b3a41b7`,
+identical on both targets) and `docs/api-v2/report.json`
+(sha256 `93401df7db1c1c2d77e4b6aac3d739d910cd4dd48edd8b29c5d5d649c6074ae6`).
+
+The complete reviewed diff, identical on both target triples:
+
+| Change | Kind |
+|---|---|
+| `pub rci_quant::QuantFormat::F16` | **added enum variant** |
+| `pub const fn QuantFormat::is_scalar_float(self) -> bool` | added inherent method |
+| `pub const fn QuantFormat::short_name(self) -> &'static str` | added inherent method |
+
+No signature, field, trait implementation or module path was removed or changed,
+and no other crate's snapshot moved.
+
+### This is not a purely compatible addition
+
+`QuantFormat` is exhaustive and externally constructible, so a new variant is
+breaking for downstream code even though the diff contains no removals. This is
+demonstrated rather than asserted: three in-workspace fixture matches
+(`tests/llama_loader.rs`, `tests/quantized_decoder.rs`, `tests/qwen2_loader.rs`)
+failed to compile with `E0004: non-exhaustive patterns` until each gained an
+`F16` arm. `API_POLICY.md` classifies this case as "usually a major release".
+
+Consequences recorded here rather than decided:
+
+- At release time the reviewed diff contains a breaking change, so the version
+  policy points at a major release for the combined V3 work, or F16 is reverted,
+  or the enum gains `#[non_exhaustive]` in a separately reviewed change that would
+  itself be breaking once more. No version number is changed by this entry.
+- The migration note for downstream users is one line: add a `QuantFormat::F16`
+  arm, which for a decode-dispatch `match` means routing it through the
+  already-public `half_to_f32` rather than a block decoder.
+- `decode_block` continues to reject scalar-float formats; F16 and BF16 are
+  per-element decoders, which is why they take `Fallback::StorageFormat` and are
+  reported as `scalar.f16.gemm` rather than a gathered-block kernel.
