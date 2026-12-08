@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "scope": "Single registry for the pinned llama.cpp reference revision (D11). A bump means: add a new entry here with its own revision, re-run the affected qualifications, and emit reports carrying the new pin. Old reports keep the pin they recorded and are never relabelled under a new one. Verify with scripts/verify_reference_pins.py.",
+  "current": "llama.cpp-59b7165",
+  "pins": {
+    "llama.cpp-59b7165": {
+      "revision": "59b716523f1ba73be12a9f0f51eb4c072b7fa523",
+      "repository": "ggml-org/llama.cpp",
+      "introduced_by": "89ecc3a",
+      "status": "current",
+      "note": "Never changed since introduction. Hard-gated by qualify_llama.py, compare_prefill.py and generate_qwen_fixtures.py, all of which compare the checkout's rev-parse HEAD against it before producing a report."
+    }
+  },
+  "checkpoints": {
+    "stories260k": {
+      "revision": "499bc8821c6b12b4e53c5bffcb21ec206f212d81",
+      "sha256": "270cba1bd5109f42d03350f60406024560464db173c0e387d91f0426d3bd256d",
+      "note": "Referenced in qualify_llama.py as MODEL_REVISION / MODEL_SHA256."
+    }
+  }
+}
