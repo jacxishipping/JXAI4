@@ -1,0 +1,89 @@
+#!/usr/bin/env bash
+# P0-3 merge gate. Verifies the owner's five required conditions before merge,
+# plus the scope constraints that must not be violated.
+#
+#   1. All 29 annotations match the inventory.
+#   2. All affected workspace crates compile.
+#   3. No accidental public enum changes occurred.
+#   4. The analyzer produces identical output on repeated runs.
+#   5. The API compatibility policy matches the actual implementation.
+#
+# Also asserts: 27 error enums untouched, 10 closed vocabularies untouched,
+# QuantizationFormat divergence preserved, no Qwen3 architecture support.
+set -uo pipefail
+cd "$(dirname "$0")/.." || exit 1
+PY=${PY:-target/qualification-env/bin/python}
+fail=0
+ok()   { echo "  PASS  $*"; }
+bad()  { echo "  FAIL  $*"; fail=1; }
+
+echo "== 1. annotations match the inventory =="
+if "$PY" scripts/apply_non_exhaustive.py --check >/dev/null 2>&1; then
+  ok "every inventory-selected enum is annotated; nothing pending"
+else
+  # --check reports pending work; re-read its count instead of failing blindly.
+  pending=$("$PY" scripts/apply_non_exhaustive.py --check 2>&1 | grep -oE "annotations to apply: [0-9]+" | grep -oE "[0-9]+$")
+  [ "${pending:-1}" = "0" ] && ok "no pending annotations" || bad "pending annotations: ${pending:-unknown}"
+fi
+count=$("$PY" scripts/audit_public_enums.py | grep -oE '#\[non_exhaustive\]: [0-9]+' | grep -oE '[0-9]+$')
+[ "$count" = "29" ] && ok "annotated count = 29" || bad "annotated count = $count (expected 29)"
+comments=$(grep -rh "Extensible: annotated" crates/*/src/*.rs | wc -l)
+[ "$comments" = "29" ] && ok "classification comments = 29" || bad "classification comments = $comments (expected 29)"
+
+echo "== 2. workspace compiles =="
+if timeout 1200 cargo build --workspace --quiet 2>/dev/null; then ok "cargo build --workspace"; else bad "workspace build failed"; fi
+if timeout 1200 cargo build --workspace --all-targets --quiet 2>/dev/null; then ok "cargo build --all-targets"; else bad "all-targets build failed"; fi
+
+echo "== 3. no accidental public enum changes =="
+total=$(grep -rn "^pub enum" crates/*/src | wc -l)
+[ "$total" = "66" ] && ok "public enum count still 66" || bad "public enum count = $total (expected 66)"
+# Any added variant line (a capitalized ident at variant position) is a red flag.
+variants=$(git diff crates/ | grep -E "^\+" | grep -vE "^\+\+\+" \
+  | grep -E "^\+[[:space:]]+[A-Z][A-Za-z0-9_]*(\(|\{)?[,({]?[[:space:]]*$" | grep -v non_exhaustive | wc -l)
+[ "$variants" = "0" ] && ok "no enum variants added" || bad "$variants suspicious added variant line(s)"
+removed=$(git diff crates/ | grep -E "^-[[:space:]]+[A-Z][A-Za-z0-9_]*(\(|\{)?[,({]?[[:space:]]*$" | wc -l)
+[ "$removed" = "0" ] && ok "no enum variants removed" || bad "$removed suspicious removed variant line(s)"
+
+echo "== 4. analyzer determinism =="
+a=$("$PY" scripts/audit_public_enums.py --json | sha256sum | cut -d' ' -f1)
+b=$("$PY" scripts/audit_public_enums.py --json | sha256sum | cut -d' ' -f1)
+c=$("$PY" scripts/audit_public_enums.py --json | sha256sum | cut -d' ' -f1)
+[ "$a" = "$b" ] && [ "$b" = "$c" ] && ok "three runs identical (${a:0:12})" || bad "analyzer output not reproducible"
+
+echo "== 5. policy matches implementation =="
+grep -q "29 classified extensible, 37 closed" docs/API_POLICY.md \
+  && ok "policy states 29/37" || bad "policy inventory line missing/stale"
+grep -q "all 27 error enums remain exhaustive" docs/API_POLICY.md \
+  && ok "policy records the error-enum decision" || bad "error-enum decision not recorded"
+grep -q "3.0.0" CHANGELOG.md && ok "changelog documents 3.0.0" || bad "changelog lacks 3.0.0"
+
+echo "== scope constraints =="
+err_ann=$("$PY" scripts/audit_public_enums.py --json | "$PY" -c "
+import json,sys
+rows=json.load(sys.stdin)
+print(len([r for r in rows if r['class']=='closed-error' and r['non_exhaustive']]))")
+[ "$err_ann" = "0" ] && ok "0 of 27 error enums annotated" || bad "$err_ann error enums annotated"
+closed_ann=$("$PY" scripts/audit_public_enums.py --json | "$PY" -c "
+import json,sys
+rows=json.load(sys.stdin)
+print(len([r for r in rows if r['tier']=='-' and r['non_exhaustive']]))")
+[ "$closed_ann" = "0" ] && ok "0 of 37 closed enums annotated" || bad "$closed_ann closed enums annotated"
+
+if git diff crates/ | awk '/pub enum RegistryError/,/^ }/' | grep -qE "^[+-][^+-]"; then
+  bad "RegistryError definition changed"
+else
+  ok "RegistryError definition untouched"
+fi
+
+if grep -rq "ArchitectureId::Qwen3" crates/ 2>/dev/null; then
+  bad "Qwen3 architecture support was added"
+else
+  ok "no Qwen3 architecture variant"
+fi
+
+git diff crates/rci-tensor/src/metadata.rs | grep -qE "^\+[[:space:]]+(Q4_K|Q6_K)" \
+  && bad "QuantizationFormat variants were mirrored" || ok "QuantizationFormat divergence preserved"
+
+echo
+[ "$fail" -eq 0 ] && echo "MERGE GATE: PASS" || echo "MERGE GATE: FAIL"
+exit "$fail"
