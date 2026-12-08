@@ -1,0 +1,59 @@
+{
+  "schema": "jxai4.v3-audit.v1",
+  "generated": "2026-12-08",
+  "host": "vultr (Linux 7.3.0-11-generic x86_64)",
+  "provenance": {
+    "llama_cpp_revision": "59b716523f1ba73be12a9f0f51eb4c072b7fa523",
+    "llama_server_version": "1.1.0-dev (build 1, commit 59b7165)",
+    "hf_tokenizers": "0.22.2",
+    "transformers": "4.57.3",
+    "torch": "2.9.1+cpu",
+    "jinja2": "3.1.6",
+    "model": "target/qualification-models/tinymistral/tinymistral-248m.q8_0.gguf",
+    "tokenizer_json": "target/qualification-models/tinymistral/tokenizer.json"
+  },
+  "experiments": {
+    "mistral_tokenizer_diff": {
+      "summary": {
+        "total": 84,
+        "agree": 64,
+        "mismatch": 20,
+        "agreement_pct": 76.19,
+        "quoted_known_disagreements": {
+          "total": 4,
+          "mismatch": 4
+        }
+      },
+      "corpus_provenance": "4 strings quoted from docs/W2_RESEARCH.md:288-291; remainder a documented reconstruction",
+      "note": "The original 56-string corpus was not retained. Four strings are quoted verbatim in docs/W2_RESEARCH.md:288-291 and all four reproduce their published disagreement exactly; the remaining texts are a documented reconstruction.",
+      "mechanism": {
+        "gguf_scores_all_zero": "32005 of 32005 tokenizer.ggml.scores are 0.0",
+        "llama_cpp_uses_tokenizer_json_merges": "no: 215/215 adjacent output pairs have no merge entry",
+        "information_lost": "no: 83/84 texts concatenate to identical characters",
+        "hf_merges": "honors tokenizer.json rank order (58980 merges)"
+      }
+    }
+  },
+  "not_run": [
+    {
+      "item": "Mistral numerical comparison against the Rust runtime",
+      "reason": "read-only audit; would require builds, which this investigation does not perform"
+    },
+    {
+      "item": "KV cache on/off equivalence",
+      "reason": "retained oracle runs use_cache=false"
+    },
+    {
+      "item": "FP16/BF16 activation numerics",
+      "reason": "only F16 storage conversion is qualified"
+    },
+    {
+      "item": "Tokenizer performance",
+      "reason": "no benchmark run"
+    },
+    {
+      "item": "Hardware backends (CUDA/ROCm/Metal/Intel/Vulkan)",
+      "reason": "no code, no tests, no hardware"
+    }
+  ]
+}

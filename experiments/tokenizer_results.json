@@ -1,0 +1,2070 @@
+{
+  "summary": {
+    "total": 84,
+    "agree": 64,
+    "mismatch": 20,
+    "agreement_pct": 76.19,
+    "quoted_known_disagreements": {
+      "total": 4,
+      "mismatch": 4
+    }
+  },
+  "hf_tokenizers_version": "0.22.2",
+  "corpus_provenance": "4 strings quoted from docs/W2_RESEARCH.md:288-291; remainder a documented reconstruction",
+  "results": [
+    {
+      "text": "The quick brown fox",
+      "llama_cpp_ids": [
+        415,
+        2936,
+        9060,
+        12459,
+        28744
+      ],
+      "hf_tokenizers_ids": [
+        415,
+        2936,
+        9060,
+        285,
+        1142
+      ],
+      "agree": false
+    },
+    {
+      "text": "antidisestablishmentarianism",
+      "llama_cpp_ids": [
+        6891,
+        2021,
+        9221,
+        1231,
+        12243,
+        9459,
+        1443
+      ],
+      "hf_tokenizers_ids": [
+        2725,
+        313,
+        278,
+        374,
+        27753,
+        466,
+        9459,
+        1443
+      ],
+      "agree": false
+    },
+    {
+      "text": "  hello  ",
+      "llama_cpp_ids": [
+        2287,
+        21558,
+        259
+      ],
+      "hf_tokenizers_ids": [
+        259,
+        6312,
+        28709,
+        259
+      ],
+      "agree": false
+    },
+    {
+      "text": "▁high",
+      "llama_cpp_ids": [
+        259,
+        9301
+      ],
+      "hf_tokenizers_ids": [
+        28705,
+        1486
+      ],
+      "agree": false
+    },
+    {
+      "text": "",
+      "llama_cpp_ids": [],
+      "hf_tokenizers_ids": [],
+      "agree": true
+    },
+    {
+      "text": " ",
+      "llama_cpp_ids": [
+        259
+      ],
+      "hf_tokenizers_ids": [
+        259
+      ],
+      "agree": true
+    },
+    {
+      "text": "  ",
+      "llama_cpp_ids": [
+        2287
+      ],
+      "hf_tokenizers_ids": [
+        2287
+      ],
+      "agree": true
+    },
+    {
+      "text": "\n",
+      "llama_cpp_ids": [
+        28705,
+        13
+      ],
+      "hf_tokenizers_ids": [
+        28705,
+        13
+      ],
+      "agree": true
+    },
+    {
+      "text": "\t",
+      "llama_cpp_ids": [
+        28705,
+        12
+      ],
+      "hf_tokenizers_ids": [
+        28705,
+        12
+      ],
+      "agree": true
+    },
+    {
+      "text": "\n\n",
+      "llama_cpp_ids": [
+        28705,
+        13,
+        13
+      ],
+      "hf_tokenizers_ids": [
+        28705,
+        13,
+        13
+      ],
+      "agree": true
+    },
+    {
+      "text": " \t\n ",
+      "llama_cpp_ids": [
+        259,
+        12,
+        13,
+        28705
+      ],
+      "hf_tokenizers_ids": [
+        259,
+        12,
+        13,
+        28705
+      ],
+      "agree": true
+    },
+    {
+      "text": " ",
+      "llama_cpp_ids": [
+        28705,
+        29000
+      ],
+      "hf_tokenizers_ids": [
+        28705,
+        29000
+      ],
+      "agree": true
+    },
+    {
+      "text": " ",
+      "llama_cpp_ids": [
+        28705,
+        229,
+        131,
+        134
+      ],
+      "hf_tokenizers_ids": [
+        28705,
+        229,
+        131,
+        134
+      ],
+      "agree": true
+    },
+    {
+      "text": "　",
+      "llama_cpp_ids": [
+        28705,
+        29351
+      ],
+      "hf_tokenizers_ids": [
+        28705,
+        29351
+      ],
+      "agree": true
+    },
+    {
+      "text": " hello",
+      "llama_cpp_ids": [
+        259,
+        21558
+      ],
+      "hf_tokenizers_ids": [
+        28705,
+        6312,
+        28709
+      ],
+      "agree": false
+    },
+    {
+      "text": "hello ",
+      "llama_cpp_ids": [
+        6312,
+        28709,
+        28705
+      ],
+      "hf_tokenizers_ids": [
+        6312,
+        28709,
+        28705
+      ],
+      "agree": true
+    },
+    {
+      "text": " hello ",
+      "llama_cpp_ids": [
+        259,
+        21558,
+        28705
+      ],
+      "hf_tokenizers_ids": [
+        28705,
+        6312,
+        28709,
+        28705
+      ],
+      "agree": false
+    },
+    {
+      "text": "  hello",
+      "llama_cpp_ids": [
+        2287,
+        21558
+      ],
+      "hf_tokenizers_ids": [
+        259,
+        6312,
+        28709
+      ],
+      "agree": false
+    },
+    {
+      "text": "hello  ",
+      "llama_cpp_ids": [
+        6312,
+        28709,
+        259
+      ],
+      "hf_tokenizers_ids": [
+        6312,
+        28709,
+        259
+      ],
+      "agree": true
+    },
+    {
+      "text": "a",
+      "llama_cpp_ids": [
+        264
+      ],
+      "hf_tokenizers_ids": [
+        264
+      ],
+      "agree": true
+    },
+    {
+      "text": " a",
+      "llama_cpp_ids": [
+        259,
+        28708
+      ],
+      "hf_tokenizers_ids": [
+        28705,
+        264
+      ],
+      "agree": false
+    },
+    {
+      "text": "a ",
+      "llama_cpp_ids": [
+        264,
+        28705
+      ],
+      "hf_tokenizers_ids": [
+        264,
+        28705
+      ],
+      "agree": true
+    },
+    {
+      "text": " a ",
+      "llama_cpp_ids": [
+        259,
+        28708,
+        28705
+      ],
+      "hf_tokenizers_ids": [
+        28705,
+        264,
+        28705
+      ],
+      "agree": false
+    },
+    {
+      "text": "▁f",
+      "llama_cpp_ids": [
+        259,
+        28722
+      ],
+      "hf_tokenizers_ids": [
+        28705,
+        285
+      ],
+      "agree": false
+    },
+    {
+      "text": "▁fo",
+      "llama_cpp_ids": [
+        259,
+        902
+      ],
+      "hf_tokenizers_ids": [
+        28705,
+        12459
+      ],
+      "agree": false
+    },
+    {
+      "text": "▁fox",
+      "llama_cpp_ids": [
+        259,
+        23312
+      ],
+      "hf_tokenizers_ids": [
+        28705,
+        285,
+        1142
+      ],
+      "agree": false
+    },
+    {
+      "text": "fox",
+      "llama_cpp_ids": [
+        12459,
+        28744
+      ],
+      "hf_tokenizers_ids": [
+        285,
+        1142
+      ],
+      "agree": false
+    },
+    {
+      "text": "f ox",
+      "llama_cpp_ids": [
+        285,
+        18229
+      ],
+      "hf_tokenizers_ids": [
+        285,
+        18229
+      ],
+      "agree": true
+    },
+    {
+      "text": "f",
+      "llama_cpp_ids": [
+        285
+      ],
+      "hf_tokenizers_ids": [
+        285
+      ],
+      "agree": true
+    },
+    {
+      "text": "def f(x):",
+      "llama_cpp_ids": [
+        801,
+        285,
+        28732,
+        28744,
+        1329
+      ],
+      "hf_tokenizers_ids": [
+        801,
+        285,
+        28732,
+        28744,
+        1329
+      ],
+      "agree": true
+    },
+    {
+      "text": "fn main() {}",
+      "llama_cpp_ids": [
+        4611,
+        2191,
+        470,
+        4729
+      ],
+      "hf_tokenizers_ids": [
+        4611,
+        2191,
+        470,
+        4729
+      ],
+      "agree": true
+    },
+    {
+      "text": "let x = 1;",
+      "llama_cpp_ids": [
+        1346,
+        1318,
+        327,
+        28705,
+        28740,
+        28745
+      ],
+      "hf_tokenizers_ids": [
+        1346,
+        1318,
+        327,
+        28705,
+        28740,
+        28745
+      ],
+      "agree": true
+    },
+    {
+      "text": "if (a && b) {",
+      "llama_cpp_ids": [
+        513,
+        325,
+        28708,
+        1208,
+        287,
+        28731,
+        371
+      ],
+      "hf_tokenizers_ids": [
+        513,
+        325,
+        28708,
+        1208,
+        287,
+        28731,
+        371
+      ],
+      "agree": true
+    },
+    {
+      "text": "```rust\nfn a()\n```",
+      "llama_cpp_ids": [
+        8789,
+        19842,
+        13,
+        5642,
+        264,
+        470,
+        13,
+        13940,
+        28832
+      ],
+      "hf_tokenizers_ids": [
+        8789,
+        19842,
+        13,
+        5642,
+        264,
+        470,
+        13,
+        13940,
+        28832
+      ],
+      "agree": true
+    },
+    {
+      "text": "a,b",
+      "llama_cpp_ids": [
+        264,
+        28725,
+        28726
+      ],
+      "hf_tokenizers_ids": [
+        264,
+        28725,
+        28726
+      ],
+      "agree": true
+    },
+    {
+      "text": "a. b",
+      "llama_cpp_ids": [
+        264,
+        28723,
+        287
+      ],
+      "hf_tokenizers_ids": [
+        264,
+        28723,
+        287
+      ],
+      "agree": true
+    },
+    {
+      "text": "1+1=2",
+      "llama_cpp_ids": [
+        28705,
+        28740,
+        28806,
+        28740,
+        28746,
+        28750
+      ],
+      "hf_tokenizers_ids": [
+        28705,
+        28740,
+        28806,
+        28740,
+        28746,
+        28750
+      ],
+      "agree": true
+    },
+    {
+      "text": "<|im_start|>",
+      "llama_cpp_ids": [
+        523,
+        28766,
+        321,
+        28730,
+        2521,
+        28766,
+        28767
+      ],
+      "hf_tokenizers_ids": [
+        523,
+        28766,
+        321,
+        28730,
+        2521,
+        28766,
+        28767
+      ],
+      "agree": true
+    },
+    {
+      "text": "</s>",
+      "llama_cpp_ids": [
+        2
+      ],
+      "hf_tokenizers_ids": [
+        2
+      ],
+      "agree": true
+    },
+    {
+      "text": "[INST]",
+      "llama_cpp_ids": [
+        733,
+        16289,
+        28793
+      ],
+      "hf_tokenizers_ids": [
+        733,
+        16289,
+        28793
+      ],
+      "agree": true
+    },
+    {
+      "text": "[/INST]",
+      "llama_cpp_ids": [
+        733,
+        28748,
+        16289,
+        28793
+      ],
+      "hf_tokenizers_ids": [
+        733,
+        28748,
+        16289,
+        28793
+      ],
+      "agree": true
+    },
+    {
+      "text": "123",
+      "llama_cpp_ids": [
+        28705,
+        28740,
+        28750,
+        28770
+      ],
+      "hf_tokenizers_ids": [
+        28705,
+        28740,
+        28750,
+        28770
+      ],
+      "agree": true
+    },
+    {
+      "text": "1234567890",
+      "llama_cpp_ids": [
+        28705,
+        28740,
+        28750,
+        28770,
+        28781,
+        28782,
+        28784,
+        28787,
+        28783,
+        28774,
+        28734
+      ],
+      "hf_tokenizers_ids": [
+        28705,
+        28740,
+        28750,
+        28770,
+        28781,
+        28782,
+        28784,
+        28787,
+        28783,
+        28774,
+        28734
+      ],
+      "agree": true
+    },
+    {
+      "text": "3.14159",
+      "llama_cpp_ids": [
+        28705,
+        28770,
+        28723,
+        28740,
+        28781,
+        28740,
+        28782,
+        28774
+      ],
+      "hf_tokenizers_ids": [
+        28705,
+        28770,
+        28723,
+        28740,
+        28781,
+        28740,
+        28782,
+        28774
+      ],
+      "agree": true
+    },
+    {
+      "text": "-42",
+      "llama_cpp_ids": [
+        387,
+        28781,
+        28750
+      ],
+      "hf_tokenizers_ids": [
+        387,
+        28781,
+        28750
+      ],
+      "agree": true
+    },
+    {
+      "text": "1e-9",
+      "llama_cpp_ids": [
+        28705,
+        28740,
+        28706,
+        28733,
+        28774
+      ],
+      "hf_tokenizers_ids": [
+        28705,
+        28740,
+        28706,
+        28733,
+        28774
+      ],
+      "agree": true
+    },
+    {
+      "text": "Hello world",
+      "llama_cpp_ids": [
+        22557,
+        1526
+      ],
+      "hf_tokenizers_ids": [
+        22557,
+        1526
+      ],
+      "agree": true
+    },
+    {
+      "text": "The cat sat on the mat.",
+      "llama_cpp_ids": [
+        415,
+        5255,
+        2495,
+        356,
+        272,
+        1610,
+        28723
+      ],
+      "hf_tokenizers_ids": [
+        415,
+        5255,
+        2495,
+        356,
+        272,
+        1610,
+        28723
+      ],
+      "agree": true
+    },
+    {
+      "text": "Tokenization is hard.",
+      "llama_cpp_ids": [
+        16625,
+        13360,
+        5758,
+        266,
+        349,
+        1856,
+        28723
+      ],
+      "hf_tokenizers_ids": [
+        16625,
+        1837,
+        349,
+        1856,
+        28723
+      ],
+      "agree": false
+    },
+    {
+      "text": "Supercalifragilistic",
+      "llama_cpp_ids": [
+        6077,
+        1391,
+        23568,
+        22657,
+        1703,
+        294
+      ],
+      "hf_tokenizers_ids": [
+        6077,
+        1391,
+        335,
+        14806,
+        309,
+        3320
+      ],
+      "agree": false
+    },
+    {
+      "text": "running runners ran",
+      "llama_cpp_ids": [
+        3822,
+        22125,
+        28713,
+        5591
+      ],
+      "hf_tokenizers_ids": [
+        3822,
+        1482,
+        5949,
+        5591
+      ],
+      "agree": false
+    },
+    {
+      "text": "Bonjour le monde",
+      "llama_cpp_ids": [
+        8500,
+        18777,
+        462,
+        15004
+      ],
+      "hf_tokenizers_ids": [
+        8500,
+        18777,
+        462,
+        15004
+      ],
+      "agree": true
+    },
+    {
+      "text": "Grüße",
+      "llama_cpp_ids": [
+        1778,
+        28837,
+        9526
+      ],
+      "hf_tokenizers_ids": [
+        1778,
+        28837,
+        9526
+      ],
+      "agree": true
+    },
+    {
+      "text": "こんにちは世界",
+      "llama_cpp_ids": [
+        28705,
+        29543,
+        29585,
+        29174,
+        30173,
+        29277,
+        30050,
+        29822
+      ],
+      "hf_tokenizers_ids": [
+        28705,
+        29543,
+        29585,
+        29174,
+        30173,
+        29277,
+        30050,
+        29822
+      ],
+      "agree": true
+    },
+    {
+      "text": "Привет мир",
+      "llama_cpp_ids": [
+        11824,
+        8496,
+        6589,
+        28785
+      ],
+      "hf_tokenizers_ids": [
+        11824,
+        8496,
+        6589,
+        28785
+      ],
+      "agree": true
+    },
+    {
+      "text": "مرحبا",
+      "llama_cpp_ids": [
+        28080,
+        28947,
+        29100,
+        28983,
+        28915
+      ],
+      "hf_tokenizers_ids": [
+        28080,
+        28947,
+        29100,
+        28983,
+        28915
+      ],
+      "agree": true
+    },
+    {
+      "text": "नमस्ते",
+      "llama_cpp_ids": [
+        28705,
+        29540,
+        29672,
+        29671,
+        29300,
+        29708,
+        29586
+      ],
+      "hf_tokenizers_ids": [
+        28705,
+        29540,
+        29672,
+        29671,
+        29300,
+        29708,
+        29586
+      ],
+      "agree": true
+    },
+    {
+      "text": "你好",
+      "llama_cpp_ids": [
+        28705,
+        29383,
+        29530
+      ],
+      "hf_tokenizers_ids": [
+        28705,
+        29383,
+        29530
+      ],
+      "agree": true
+    },
+    {
+      "text": "안녕",
+      "llama_cpp_ids": [
+        28705,
+        30325,
+        238,
+        136,
+        152
+      ],
+      "hf_tokenizers_ids": [
+        28705,
+        30325,
+        238,
+        136,
+        152
+      ],
+      "agree": true
+    },
+    {
+      "text": "γεια σου",
+      "llama_cpp_ids": [
+        28705,
+        29101,
+        28981,
+        28980,
+        28948,
+        28705,
+        29016,
+        28958,
+        29071
+      ],
+      "hf_tokenizers_ids": [
+        28705,
+        29101,
+        28981,
+        28980,
+        28948,
+        28705,
+        29016,
+        28958,
+        29071
+      ],
+      "agree": true
+    },
+    {
+      "text": "😀",
+      "llama_cpp_ids": [
+        28705,
+        30575
+      ],
+      "hf_tokenizers_ids": [
+        28705,
+        30575
+      ],
+      "agree": true
+    },
+    {
+      "text": "🚀",
+      "llama_cpp_ids": [
+        28705,
+        30012
+      ],
+      "hf_tokenizers_ids": [
+        28705,
+        30012
+      ],
+      "agree": true
+    },
+    {
+      "text": "🇫🇷",
+      "llama_cpp_ids": [
+        28705,
+        243,
+        162,
+        138,
+        174,
+        243,
+        162,
+        138,
+        186
+      ],
+      "hf_tokenizers_ids": [
+        28705,
+        243,
+        162,
+        138,
+        174,
+        243,
+        162,
+        138,
+        186
+      ],
+      "agree": true
+    },
+    {
+      "text": "❤️",
+      "llama_cpp_ids": [
+        28705,
+        29673,
+        29096
+      ],
+      "hf_tokenizers_ids": [
+        28705,
+        29673,
+        29096
+      ],
+      "agree": true
+    },
+    {
+      "text": "é",
+      "llama_cpp_ids": [
+        317,
+        28949
+      ],
+      "hf_tokenizers_ids": [
+        317,
+        28949
+      ],
+      "agree": true
+    },
+    {
+      "text": "é",
+      "llama_cpp_ids": [
+        1233
+      ],
+      "hf_tokenizers_ids": [
+        1233
+      ],
+      "agree": true
+    },
+    {
+      "text": "中文😀abc",
+      "llama_cpp_ids": [
+        28705,
+        28991,
+        29019,
+        30575,
+        16612
+      ],
+      "hf_tokenizers_ids": [
+        28705,
+        28991,
+        29019,
+        30575,
+        16612
+      ],
+      "agree": true
+    },
+    {
+      "text": "\u0000",
+      "llama_cpp_ids": [
+        28705,
+        3
+      ],
+      "hf_tokenizers_ids": [
+        28705,
+        3
+      ],
+      "agree": true
+    },
+    {
+      "text": "a\u0000b",
+      "llama_cpp_ids": [
+        264,
+        3,
+        28726
+      ],
+      "hf_tokenizers_ids": [
+        264,
+        3,
+        28726
+      ],
+      "agree": true
+    },
+    {
+      "text": "",
+      "llama_cpp_ids": [
+        28705,
+        29133
+      ],
+      "hf_tokenizers_ids": [
+        28705,
+        29133
+      ],
+      "agree": true
+    },
+    {
+      "text": "",
+      "llama_cpp_ids": [
+        28705,
+        29208
+      ],
+      "hf_tokenizers_ids": [
+        28705,
+        29208
+      ],
+      "agree": true
+    },
+    {
+      "text": "�",
+      "llama_cpp_ids": [
+        28705,
+        29137
+      ],
+      "hf_tokenizers_ids": [
+        28705,
+        29137
+      ],
+      "agree": true
+    },
+    {
+      "text": "User: hi\nAssistant:",
+      "llama_cpp_ids": [
+        1247,
+        28747,
+        12014,
+        13,
+        7226,
+        11143,
+        28747
+      ],
+      "hf_tokenizers_ids": [
+        1247,
+        28747,
+        12014,
+        13,
+        7226,
+        11143,
+        28747
+      ],
+      "agree": true
+    },
+    {
+      "text": "<s>[INST] What is 2+2? [/INST]",
+      "llama_cpp_ids": [
+        523,
+        28713,
+        28767,
+        28792,
+        16289,
+        28793,
+        1824,
+        349,
+        28705,
+        28750,
+        28806,
+        28750,
+        28804,
+        733,
+        28748,
+        16289,
+        28793
+      ],
+      "hf_tokenizers_ids": [
+        1,
+        733,
+        16289,
+        28793,
+        1824,
+        349,
+        28705,
+        28750,
+        28806,
+        28750,
+        28804,
+        733,
+        28748,
+        16289,
+        28793
+      ],
+      "agree": false
+    },
+    {
+      "text": "System: You are helpful.\nUser: Hello\nAssistant:",
+      "llama_cpp_ids": [
+        7281,
+        2453,
+        28719,
+        28747,
+        995,
+        460,
+        10865,
+        28723,
+        13,
+        730,
+        28747,
+        22557,
+        13,
+        7226,
+        11143,
+        28747
+      ],
+      "hf_tokenizers_ids": [
+        2135,
+        28747,
+        995,
+        460,
+        10865,
+        28723,
+        13,
+        730,
+        28747,
+        22557,
+        13,
+        7226,
+        11143,
+        28747
+      ],
+      "agree": false
+    },
+    {
+      "text": "### Instruction:\nSummarize.\n### Response:\n",
+      "llama_cpp_ids": [
+        774,
+        3133,
+        3112,
+        28747,
+        13,
+        9881,
+        3479,
+        653,
+        28723,
+        13,
+        27332,
+        12107,
+        28747,
+        13
+      ],
+      "hf_tokenizers_ids": [
+        774,
+        3133,
+        3112,
+        28747,
+        13,
+        9881,
+        3479,
+        653,
+        28723,
+        13,
+        27332,
+        12107,
+        28747,
+        13
+      ],
+      "agree": true
+    },
+    {
+      "text": "word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word ",
+      "llama_cpp_ids": [
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        28705
+      ],
+      "hf_tokenizers_ids": [
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        1707,
+        28705
+      ],
+      "agree": true
+    },
+    {
+      "text": "The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. ",
+      "llama_cpp_ids": [
+        415,
+        2936,
+        9060,
+        12459,
+        28744,
+        6483,
+        28713,
+        754,
+        272,
+        17898,
+        3914,
+        28723,
+        415,
+        2936,
+        9060,
+        12459,
+        28744,
+        6483,
+        28713,
+        754,
+        272,
+        17898,
+        3914,
+        28723,
+        415,
+        2936,
+        9060,
+        12459,
+        28744,
+        6483,
+        28713,
+        754,
+        272,
+        17898,
+        3914,
+        28723,
+        415,
+        2936,
+        9060,
+        12459,
+        28744,
+        6483,
+        28713,
+        754,
+        272,
+        17898,
+        3914,
+        28723,
+        415,
+        2936,
+        9060,
+        12459,
+        28744,
+        6483,
+        28713,
+        754,
+        272,
+        17898,
+        3914,
+        28723,
+        415,
+        2936,
+        9060,
+        12459,
+        28744,
+        6483,
+        28713,
+        754,
+        272,
+        17898,
+        3914,
+        28723,
+        415,
+        2936,
+        9060,
+        12459,
+        28744,
+        6483,
+        28713,
+        754,
+        272,
+        17898,
+        3914,
+        28723,
+        415,
+        2936,
+        9060,
+        12459,
+        28744,
+        6483,
+        28713,
+        754,
+        272,
+        17898,
+        3914,
+        28723,
+        415,
+        2936,
+        9060,
+        12459,
+        28744,
+        6483,
+        28713,
+        754,
+        272,
+        17898,
+        3914,
+        28723,
+        415,
+        2936,
+        9060,
+        12459,
+        28744,
+        6483,
+        28713,
+        754,
+        272,
+        17898,
+        3914,
+        28723,
+        415,
+        2936,
+        9060,
+        12459,
+        28744,
+        6483,
+        28713,
+        754,
+        272,
+        17898,
+        3914,
+        28723,
+        415,
+        2936,
+        9060,
+        12459,
+        28744,
+        6483,
+        28713,
+        754,
+        272,
+        17898,
+        3914,
+        28723,
+        28705
+      ],
+      "hf_tokenizers_ids": [
+        415,
+        2936,
+        9060,
+        285,
+        1142,
+        461,
+        10575,
+        754,
+        272,
+        17898,
+        3914,
+        28723,
+        415,
+        2936,
+        9060,
+        285,
+        1142,
+        461,
+        10575,
+        754,
+        272,
+        17898,
+        3914,
+        28723,
+        415,
+        2936,
+        9060,
+        285,
+        1142,
+        461,
+        10575,
+        754,
+        272,
+        17898,
+        3914,
+        28723,
+        415,
+        2936,
+        9060,
+        285,
+        1142,
+        461,
+        10575,
+        754,
+        272,
+        17898,
+        3914,
+        28723,
+        415,
+        2936,
+        9060,
+        285,
+        1142,
+        461,
+        10575,
+        754,
+        272,
+        17898,
+        3914,
+        28723,
+        415,
+        2936,
+        9060,
+        285,
+        1142,
+        461,
+        10575,
+        754,
+        272,
+        17898,
+        3914,
+        28723,
+        415,
+        2936,
+        9060,
+        285,
+        1142,
+        461,
+        10575,
+        754,
+        272,
+        17898,
+        3914,
+        28723,
+        415,
+        2936,
+        9060,
+        285,
+        1142,
+        461,
+        10575,
+        754,
+        272,
+        17898,
+        3914,
+        28723,
+        415,
+        2936,
+        9060,
+        285,
+        1142,
+        461,
+        10575,
+        754,
+        272,
+        17898,
+        3914,
+        28723,
+        415,
+        2936,
+        9060,
+        285,
+        1142,
+        461,
+        10575,
+        754,
+        272,
+        17898,
+        3914,
+        28723,
+        415,
+        2936,
+        9060,
+        285,
+        1142,
+        461,
+        10575,
+        754,
+        272,
+        17898,
+        3914,
+        28723,
+        415,
+        2936,
+        9060,
+        285,
+        1142,
+        461,
+        10575,
+        754,
+        272,
+        17898,
+        3914,
+        28723,
+        28705
+      ],
+      "agree": false
+    },
+    {
+      "text": "a\n\tb",
+      "llama_cpp_ids": [
+        264,
+        13,
+        12,
+        28726
+      ],
+      "hf_tokenizers_ids": [
+        264,
+        13,
+        12,
+        28726
+      ],
+      "agree": true
+    },
+    {
+      "text": "a  b",
+      "llama_cpp_ids": [
+        264,
+        259,
+        28726
+      ],
+      "hf_tokenizers_ids": [
+        264,
+        28705,
+        287
+      ],
+      "agree": false
+    },
+    {
+      "text": "a\tb",
+      "llama_cpp_ids": [
+        264,
+        12,
+        28726
+      ],
+      "hf_tokenizers_ids": [
+        264,
+        12,
+        28726
+      ],
+      "agree": true
+    },
+    {
+      "text": "line1\nline2\nline3",
+      "llama_cpp_ids": [
+        1407,
+        28740,
+        13,
+        1081,
+        28750,
+        13,
+        1081,
+        28770
+      ],
+      "hf_tokenizers_ids": [
+        1407,
+        28740,
+        13,
+        1081,
+        28750,
+        13,
+        1081,
+        28770
+      ],
+      "agree": true
+    },
+    {
+      "text": "foo\nbar",
+      "llama_cpp_ids": [
+        19222,
+        13,
+        1822
+      ],
+      "hf_tokenizers_ids": [
+        19222,
+        13,
+        1822
+      ],
+      "agree": true
+    },
+    {
+      "text": "foo\tbar",
+      "llama_cpp_ids": [
+        19222,
+        12,
+        1822
+      ],
+      "hf_tokenizers_ids": [
+        19222,
+        12,
+        1822
+      ],
+      "agree": true
+    }
+  ]
+}
