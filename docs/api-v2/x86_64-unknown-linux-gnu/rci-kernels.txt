@@ -532,6 +532,10 @@ impl core::panic::unwind_safe::UnwindSafe for rci_kernels::simd::PackedGemmProfi
 pub const rci_kernels::simd::PACKED_STACK_BYTES: usize
 pub fn rci_kernels::simd::available() -> bool
 pub fn rci_kernels::simd::profile_packed(request: rci_kernels::registry::Request<'_, '_>) -> core::result::Result<rci_kernels::simd::PackedGemmProfile, rci_kernels::KernelError>
+pub fn rci_kernels::simd::q4_row_dot(payload: &[u8], activations: &[f32]) -> core::result::Result<f32, rci_kernels::KernelError>
+pub const fn rci_kernels::simd::q4_row_dot_id() -> core::option::Option<&'static str>
+pub fn rci_kernels::simd::q8_row_dot(payload: &[u8], activations: &[f32]) -> core::result::Result<f32, rci_kernels::KernelError>
+pub const fn rci_kernels::simd::q8_row_dot_id() -> core::option::Option<&'static str>
 pub fn rci_kernels::simd::run(request: rci_kernels::registry::Request<'_, '_>) -> core::result::Result<core::option::Option<f32>, rci_kernels::KernelError>
 pub fn rci_kernels::simd::run_packed(request: rci_kernels::registry::Request<'_, '_>) -> core::result::Result<core::option::Option<f32>, rci_kernels::KernelError>
 pub enum rci_kernels::KernelError

@@ -79,6 +79,7 @@ pub fn rci_quant::QuantMatrix<'a>::format(&self) -> rci_quant::QuantFormat
 pub fn rci_quant::QuantMatrix<'a>::gemm(&self, tokens: usize, input: &[f32], output: &mut [f32]) -> core::result::Result<(), rci_quant::QuantError>
 pub fn rci_quant::QuantMatrix<'a>::gemv(&self, input: &[f32], output: &mut [f32]) -> core::result::Result<(), rci_quant::QuantError>
 pub fn rci_quant::QuantMatrix<'a>::new(format: rci_quant::QuantFormat, rows: usize, columns: usize, data: &'a [u8]) -> core::result::Result<Self, rci_quant::QuantError>
+pub fn rci_quant::QuantMatrix<'a>::row_payload(&self, row: usize) -> core::result::Result<&'a [u8], rci_quant::QuantError>
 pub fn rci_quant::QuantMatrix<'a>::rows(&self) -> usize
 impl<'a> core::clone::Clone for rci_quant::QuantMatrix<'a>
 pub fn rci_quant::QuantMatrix<'a>::clone(&self) -> rci_quant::QuantMatrix<'a>
@@ -92,3 +93,4 @@ impl<'a> core::marker::Unpin for rci_quant::QuantMatrix<'a>
 impl<'a> core::panic::unwind_safe::RefUnwindSafe for rci_quant::QuantMatrix<'a>
 impl<'a> core::panic::unwind_safe::UnwindSafe for rci_quant::QuantMatrix<'a>
 pub fn rci_quant::bf16_to_f32(bits: u16) -> f32
+pub fn rci_quant::half_to_f32(bits: u16) -> f32

@@ -28,7 +28,7 @@
         "json"
       ],
       "rustdoc_json_sha256": "f748bf14c6b1d7c54fe8f65763a524b1c1f6f5d6ddb07e7ac552c7a17db8d04e",
-      "snapshot_sha256": "836301d043ea0e75b98edd5fefa40a993637c59cb7d4bd544a10c70127491096"
+      "snapshot_sha256": "d14ab2056d3b0753018286cad5ff36a09bdedfe0615f99305de517a61dd7f029"
     },
     {
       "package": "rci-bench",
@@ -138,7 +138,7 @@
         "json"
       ],
       "rustdoc_json_sha256": "dd58fe23ad5e93bb446749ba6c74a07fc3a30e09d681c3d6224f9d67bb52a762",
-      "snapshot_sha256": "90afff5fb0b12ee80de0df6de84b237a925a2bb70d92213a1572ad2252ee7199"
+      "snapshot_sha256": "979547bfbb0cb5fca339dc1901621ec51701e12b9f0080e27625f418abb8719a"
     },
     {
       "package": "rci-memory",
@@ -204,7 +204,7 @@
         "json"
       ],
       "rustdoc_json_sha256": "ac13f8322af7a79bf3f4f9765b33402fe23cad18113c0a947e5b031ea1ad47eb",
-      "snapshot_sha256": "02651cff84532c638f711e78d6fb489edb09d60ae20fdf6bc2fc983fbfa996a9"
+      "snapshot_sha256": "4675184bac226968bf282d87b919b30badabf011fd91e82734ad84516b3a41b7"
     },
     {
       "package": "rci-runtime",
@@ -314,7 +314,7 @@
         "json"
       ],
       "rustdoc_json_sha256": "aa1e9788d148dd8078fef455f61b192409dedfea4f02a8a2699df276091fdbb4",
-      "snapshot_sha256": "836301d043ea0e75b98edd5fefa40a993637c59cb7d4bd544a10c70127491096"
+      "snapshot_sha256": "d14ab2056d3b0753018286cad5ff36a09bdedfe0615f99305de517a61dd7f029"
     },
     {
       "package": "rci-bench",
@@ -424,7 +424,7 @@
         "json"
       ],
       "rustdoc_json_sha256": "8c0d3eaea5f2feeb3ade10c8bd425f35339c5552472416f0d43112661c5de14e",
-      "snapshot_sha256": "90afff5fb0b12ee80de0df6de84b237a925a2bb70d92213a1572ad2252ee7199"
+      "snapshot_sha256": "979547bfbb0cb5fca339dc1901621ec51701e12b9f0080e27625f418abb8719a"
     },
     {
       "package": "rci-memory",
@@ -490,7 +490,7 @@
         "json"
       ],
       "rustdoc_json_sha256": "fc04722703540d75d4c01e4b4fc3cbe1f55f5849086b5eba9a439e070957799c",
-      "snapshot_sha256": "02651cff84532c638f711e78d6fb489edb09d60ae20fdf6bc2fc983fbfa996a9"
+      "snapshot_sha256": "4675184bac226968bf282d87b919b30badabf011fd91e82734ad84516b3a41b7"
     },
     {
       "package": "rci-runtime",
