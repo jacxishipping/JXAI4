@@ -7,8 +7,9 @@
 > Historical v1 publication and qualification evidence below is unchanged;
 > it does not qualify the modified v2 execution paths.
 >
-> **V3:** planned only. See the [v3 plan](docs/V3.md); nothing in it is
-> implemented and it does not change the current 2.0.0 scope.
+> **V3:** in progress, W1 only. See the [v3 plan](docs/V3.md) and
+> [W1 status](docs/V3_STATUS.md); the rest is not implemented and this does not
+> change the current 2.0.0 scope.
 
 **Project:** Independent native Rust CPU inference library  
 **Platform:** Linux, x86-64 and AArch64  
