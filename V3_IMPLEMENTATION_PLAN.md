@@ -432,7 +432,7 @@ Gate: `scripts/p0_8_acceptance.sh` (1 documented blocker).
 
 ---
 
-## P0-9. Release verification
+## P0-9. Release verification — **PARTIAL: item 3 complete, items 1-2 blocked**
 
 **Work**
 1. Codestral end-to-end run at the pinned reference revision.
@@ -445,6 +445,53 @@ Gate: `scripts/p0_8_acceptance.sh` (1 documented blocker).
 - Changelog lists every breaking item and states that V2 behaviour is preserved
   while V2 source shape is not.
 - `git tag` remains empty until the owner explicitly approves publication.
+
+**Result (2026-12-08)**
+
+*Item 3 done.* The changelog states that V2 behaviour is preserved while V2
+source shape is not (`CHANGELOG.md:42`), lists the breaking item, and records the
+two runtime-behaviour changes (typed errors instead of exhaustive fallthrough;
+K-quant now loads). Two stale facts were corrected: it claimed 66 public enums
+and "no enum gained or lost a variant", both untrue after P0-4 added two enums.
+The workspace version was also still `2.0.0` while the changelog documented
+3.0.0; `[workspace.package] version` is now `3.0.0` and the build passes.
+`git tag` remains empty (0 tags).
+
+*Item 2 blocked, and it surfaced a baseline defect worth reporting.* Snapshots
+must be rendered by `cargo-public-api 0.44.2`, which will not build here: its
+`curl` dependency compiles vendored `curl-sys` against system OpenSSL, and this
+host ships OpenSSL 4.0.3 while the pinned `openssl-sys 0.9.88` supports up to 3.x
+(`libssl.so.3` and `libssl.so.4` are both present; headers are 4.0.3). The crate
+is cached but cannot be compiled, and the registry is unreachable.
+
+The rendering step itself is dependency-free, so a local renderer was built
+against the cached `public-api 0.44.2` library and reproduces
+`cargo-public-api`'s exact output contract
+(`Builder::from_rustdoc_json` + `omit_blanket_impls` +
+`writeln!("{item}")`, per its `src/plain.rs:77-83`). Its fidelity was checked,
+not assumed: it emits `Copy` for `DecoderConfig` (which derives it) and omits it
+for `QuantizedReport` (which does not). **It is not `cargo-public-api`, so no
+snapshot has been regenerated**; the manifest records the renderer identity and
+regenerating with a different one would falsify provenance.
+
+Diffing the faithful render against the committed baseline exposes a real,
+renderer-independent defect: `docs/api/x86_64-unknown-linux-gnu/rci-runtime.txt`
+records `Copy`, `Eq` and `StructuralPartialEq` for
+`rci_runtime::decoder::QuantizedReport`, but that struct has derived only
+`Debug, Clone` since `89ecc3a`, the same commit that added both the struct and
+the snapshot. The baseline records impls the source never had. Across both
+targets the baseline differs from a faithful render by ~581 lines per target;
+after normalising P0-3's `#[non_exhaustive]` prefix, every crate matches except
+this one struct. So the committed baseline has been stale since v2 and predates
+all P0 work.
+
+*Item 1 blocked.* The Codestral end-to-end run needs the 13 GB checkpoint, which
+is not on this host (see P0-8), so no logits tolerance can be measured or
+reported at the pinned revision.
+
+Neither block was worked around, because both would require fabricating evidence:
+a snapshot attributed to a renderer that did not produce it, or a logits report
+for a run that did not happen.
 
 ---
 
