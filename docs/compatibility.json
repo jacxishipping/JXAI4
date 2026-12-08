@@ -65,7 +65,8 @@
         1
       ],
       "tokenizer_evidence_report": "docs/qualification/stories260k-spm.json",
-      "tokenizer_profile": "llama_spm"
+      "tokenizer_profile": "llama_spm",
+      "tokenizer_sidecar": null
     },
     {
       "activation_dtype": "F32",
@@ -107,7 +108,8 @@
         1
       ],
       "tokenizer_evidence_report": "docs/qualification/stories260k-spm.json",
-      "tokenizer_profile": "llama_spm"
+      "tokenizer_profile": "llama_spm",
+      "tokenizer_sidecar": null
     },
     {
       "activation_dtype": "F32",
@@ -149,7 +151,8 @@
         1
       ],
       "tokenizer_evidence_report": "docs/qualification/stories260k-spm.json",
-      "tokenizer_profile": "llama_spm"
+      "tokenizer_profile": "llama_spm",
+      "tokenizer_sidecar": null
     },
     {
       "activation_dtype": "F32",
@@ -190,7 +193,8 @@
         1
       ],
       "tokenizer_evidence_report": "docs/qualification/stories260k-spm.json",
-      "tokenizer_profile": "llama_spm"
+      "tokenizer_profile": "llama_spm",
+      "tokenizer_sidecar": null
     },
     {
       "activation_dtype": "F32",
@@ -231,7 +235,8 @@
         9707
       ],
       "tokenizer_evidence_report": "docs/qualification/qwen2.5-0.5b-tokenizer.json",
-      "tokenizer_profile": "qwen2_bpe"
+      "tokenizer_profile": "qwen2_bpe",
+      "tokenizer_sidecar": null
     },
     {
       "activation_dtype": "F32",
@@ -276,7 +281,8 @@
         338
       ],
       "tokenizer_evidence_report": null,
-      "tokenizer_profile": null
+      "tokenizer_profile": null,
+      "tokenizer_sidecar": null
     },
     {
       "activation_dtype": "F32",
@@ -320,9 +326,10 @@
         9259
       ],
       "tokenizer_evidence_report": null,
-      "tokenizer_profile": null
+      "tokenizer_profile": null,
+      "tokenizer_sidecar": null
     }
   ],
-  "schema_version": 2,
+  "schema_version": 3,
   "scope": "Exact individually measured GGUF artifacts, not general family or release support. Hash verification plus strict runtime validation is required. Tokenizer labels are separate qualified profiles, not automatically executed. Declared context is a GGUF metadata ceiling, not verified training history."
 }

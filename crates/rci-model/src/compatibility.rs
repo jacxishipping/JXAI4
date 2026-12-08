@@ -116,6 +116,59 @@ pub enum AttentionPolicy {
     Sliding { window: u32 },
     Hybrid { window: u32, full_interval: usize },
 }
+/// An optional, separately identified asset that accompanies a checkpoint.
+///
+/// A sidecar is never an inference source. Its presence does not select a
+/// tokenizer profile; the profile is declared independently and validated
+/// against the assets that are actually available. Recording the hash here lets
+/// the identity gate detect a swapped or corrupted sidecar without implying that
+/// the sidecar is trustworthy because it exists.
+#[derive(Debug, Clone, Copy)]
+pub struct SidecarAsset {
+    file_name: &'static str,
+    sha256: &'static str,
+    byte_len: u64,
+    /// Producer and version that emitted the asset, pinned so a regenerated file
+    /// at the same hash is impossible to confuse with a different generator.
+    implementation: &'static str,
+    implementation_version: &'static str,
+}
+impl SidecarAsset {
+    /// Build a sidecar record. This type is descriptive data, not an authority:
+    /// a value is only trusted because an immutable [`Checkpoint`] exposes it.
+    /// Constructing one here cannot make a file valid; the runtime's sidecar
+    /// verifier still checks the bytes.
+    pub const fn new(
+        file_name: &'static str,
+        sha256: &'static str,
+        byte_len: u64,
+        implementation: &'static str,
+        implementation_version: &'static str,
+    ) -> Self {
+        Self {
+            file_name,
+            sha256,
+            byte_len,
+            implementation,
+            implementation_version,
+        }
+    }
+    pub fn file_name(&self) -> &'static str {
+        self.file_name
+    }
+    pub fn sha256(&self) -> &'static str {
+        self.sha256
+    }
+    pub fn byte_len(&self) -> u64 {
+        self.byte_len
+    }
+    pub fn implementation(&self) -> &'static str {
+        self.implementation
+    }
+    pub fn implementation_version(&self) -> &'static str {
+        self.implementation_version
+    }
+}
 /// Immutable exact artifact identity. Fields are private: callers cannot create
 /// a different file and label it a built-in qualified checkpoint.
 #[derive(Debug, Clone, Copy)]
@@ -135,6 +188,7 @@ pub struct Checkpoint {
     eos: u32,
     matrix_formats: &'static [MatrixFormat],
     tokenizer: Option<TokenizerProfile>,
+    tokenizer_sidecar: Option<SidecarAsset>,
     attention: AttentionPolicy,
     policy_authority: &'static str,
     report: &'static str,
@@ -189,6 +243,12 @@ impl Checkpoint {
     }
     pub fn tokenizer(&self) -> Option<TokenizerProfile> {
         self.tokenizer
+    }
+    /// The declared tokenizer sidecar, if any. This is asset metadata only: a
+    /// `Some` here does not mean the file exists, is valid, or was used, and it
+    /// never changes which `TokenizerProfile` is in effect.
+    pub fn tokenizer_sidecar(&self) -> Option<SidecarAsset> {
+        self.tokenizer_sidecar
     }
     pub fn attention_policy(&self) -> AttentionPolicy {
         self.attention
@@ -248,6 +308,7 @@ static CHECKPOINTS: &[Checkpoint] = &[
         eos: 2,
         matrix_formats: &[MatrixFormat::F32],
         tokenizer: Some(TokenizerProfile::LlamaSpm),
+        tokenizer_sidecar: None,
         attention: AttentionPolicy::FullCausal,
         policy_authority: "GGUF conventional dense Llama metadata",
         report: "docs/qualification/stories260k-f32.json",
@@ -280,6 +341,7 @@ static CHECKPOINTS: &[Checkpoint] = &[
         eos: 2,
         matrix_formats: &[MatrixFormat::F32, MatrixFormat::Q4_0],
         tokenizer: Some(TokenizerProfile::LlamaSpm),
+        tokenizer_sidecar: None,
         attention: AttentionPolicy::FullCausal,
         policy_authority: "GGUF conventional dense Llama metadata",
         report: "docs/qualification/stories260k-quantized.json",
@@ -312,6 +374,7 @@ static CHECKPOINTS: &[Checkpoint] = &[
         eos: 2,
         matrix_formats: &[MatrixFormat::F32, MatrixFormat::Q8_0],
         tokenizer: Some(TokenizerProfile::LlamaSpm),
+        tokenizer_sidecar: None,
         attention: AttentionPolicy::FullCausal,
         policy_authority: "GGUF conventional dense Llama metadata",
         report: "docs/qualification/stories260k-quantized.json",
@@ -344,6 +407,7 @@ static CHECKPOINTS: &[Checkpoint] = &[
         eos: 2,
         matrix_formats: &[MatrixFormat::BF16],
         tokenizer: Some(TokenizerProfile::LlamaSpm),
+        tokenizer_sidecar: None,
         attention: AttentionPolicy::FullCausal,
         policy_authority: "GGUF conventional dense Llama metadata",
         report: "docs/qualification/stories260k-bf16.json",
@@ -376,6 +440,7 @@ static CHECKPOINTS: &[Checkpoint] = &[
         eos: 151645,
         matrix_formats: &[MatrixFormat::Q8_0],
         tokenizer: Some(TokenizerProfile::Qwen2Bpe),
+        tokenizer_sidecar: None,
         attention: AttentionPolicy::FullCausal,
         policy_authority: "GGUF dense Qwen2 metadata",
         report: "docs/qualification/qwen2.5-0.5b-q8.json",
@@ -408,6 +473,7 @@ static CHECKPOINTS: &[Checkpoint] = &[
         eos: 32001,
         matrix_formats: &[MatrixFormat::Q8_0],
         tokenizer: None,
+        tokenizer_sidecar: None,
         attention: AttentionPolicy::Sliding { window: 32 },
         policy_authority: "Locutusque/TinyMistral-248M config.json at e84fb52945d42de4f2361b6047decdc65426dc2b; absent in pinned GGUF",
         report: "docs/qualification/tinymistral-248m-q8.json",
@@ -440,6 +506,7 @@ static CHECKPOINTS: &[Checkpoint] = &[
         eos: 1,
         matrix_formats: &[MatrixFormat::Q8_0],
         tokenizer: None,
+        tokenizer_sidecar: None,
         attention: AttentionPolicy::Hybrid {
             window: 512,
             full_interval: 6,

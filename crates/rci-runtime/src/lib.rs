@@ -48,6 +48,7 @@ pub mod registry;
 pub mod sampling;
 mod session;
 pub mod streaming;
+pub mod tokenizer_sidecar;
 mod tokens;
 pub use config::WorkerConfig;
 pub use memory_plan::{MemoryPlan, TensorLifetime};
