@@ -4,9 +4,10 @@
 
 ### Breaking: selective `#[non_exhaustive]` on public enums
 
-29 of the 66 public enums are now `#[non_exhaustive]`. Downstream crates that
-match one of them exhaustively will no longer compile and must add a wildcard
-arm. No enum gained or lost a variant in this change.
+29 of the 66 public enums present at this change are `#[non_exhaustive]`.
+Downstream crates that match one of them exhaustively will no longer compile and
+must add a wildcard arm. No enum gained or lost a variant *in this change*;
+the inventory is now 68 because P0-4 added two enums afterwards (see below).
 
 The selection is deliberate, not blanket:
 
@@ -16,7 +17,7 @@ The selection is deliberate, not blanket:
 | Tier-2 extensible (documented rule) | 25 | Annotated |
 | Error enums | 27 | Remain exhaustive |
 | Fixed vocabularies | 10 | Remain exhaustive |
-| **Total** | **66** | **29 annotated, 37 closed** |
+| **Total** | **66** (68 live after P0-4) | **29 annotated, 37 closed** |
 
 Tier 1: `ArchitectureId`, `TokenizerProfile`, `QuantFormat`, `DecoderWeight`.
 The inventory, with per-enum justification, is `audit/NON_EXHAUSTIVE_INVENTORY.md`;

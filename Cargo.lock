@@ -410,14 +410,14 @@ dependencies = [
 
 [[package]]
 name = "rci-attention"
-version = "2.0.0"
+version = "3.0.0"
 dependencies = [
  "rci-tensor",
 ]
 
 [[package]]
 name = "rci-bench"
-version = "2.0.0"
+version = "3.0.0"
 dependencies = [
  "criterion",
  "rci-attention",
@@ -434,11 +434,11 @@ dependencies = [
 
 [[package]]
 name = "rci-core"
-version = "2.0.0"
+version = "3.0.0"
 
 [[package]]
 name = "rci-gguf"
-version = "2.0.0"
+version = "3.0.0"
 dependencies = [
  "proptest",
  "rci-kernels",
@@ -451,7 +451,7 @@ dependencies = [
 
 [[package]]
 name = "rci-hardware"
-version = "2.0.0"
+version = "3.0.0"
 dependencies = [
  "raw-cpuid",
  "rustix",
@@ -461,7 +461,7 @@ dependencies = [
 
 [[package]]
 name = "rci-kernels"
-version = "2.0.0"
+version = "3.0.0"
 dependencies = [
  "libc",
  "rci-attention",
@@ -474,7 +474,7 @@ dependencies = [
 
 [[package]]
 name = "rci-memory"
-version = "2.0.0"
+version = "3.0.0"
 dependencies = [
  "libc",
  "memmap2",
@@ -484,7 +484,7 @@ dependencies = [
 
 [[package]]
 name = "rci-model"
-version = "2.0.0"
+version = "3.0.0"
 dependencies = [
  "rci-tokenizer",
  "serde_json",
@@ -492,11 +492,11 @@ dependencies = [
 
 [[package]]
 name = "rci-quant"
-version = "2.0.0"
+version = "3.0.0"
 
 [[package]]
 name = "rci-runtime"
-version = "2.0.0"
+version = "3.0.0"
 dependencies = [
  "rci-attention",
  "rci-gguf",
@@ -514,18 +514,18 @@ dependencies = [
 
 [[package]]
 name = "rci-scheduler"
-version = "2.0.0"
+version = "3.0.0"
 
 [[package]]
 name = "rci-tensor"
-version = "2.0.0"
+version = "3.0.0"
 dependencies = [
  "proptest",
 ]
 
 [[package]]
 name = "rci-tokenizer"
-version = "2.0.0"
+version = "3.0.0"
 dependencies = [
  "serde_json",
 ]
