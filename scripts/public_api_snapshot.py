@@ -13,6 +13,10 @@ TOOLCHAIN = "nightly-2025-03-01"
 RENDERER = "0.44.2"
 TARGETS = ("x86_64-unknown-linux-gnu", "aarch64-unknown-linux-gnu")
 IDENTITY_FIELDS = ("sha256", "file_len", "architecture", "tokenizer_profile",
+                   # A declared sidecar is part of identity: swapping it changes
+                   # which tokenizer bytes a profile would read, so a changed or
+                   # newly added sidecar must fail the gate, not pass silently.
+                   "tokenizer_sidecar",
                    "matrix_formats", "activation_dtype", "normalization_dtype",
                    "dimensions", "bos_token", "eos_token", "attention_policy",
                    "policy_authority")

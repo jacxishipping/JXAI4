@@ -62,6 +62,9 @@ CLOSED_FIXED_VOCAB = [
     "SpmTokenKind", "BpeTokenKind", "Layout", "Threading", "StopReason",
     "StreamStop", "SessionState", "BiasOperation", "GemmaOperation",
     "BenchOperation",
+    # P0-4: exactly two answers to "does this profile read a sidecar asset".
+    # A third would be a design change, not a new variant.
+    "ProfileKind",
 ]
 
 # Tier 1 = this release's gates (A1/A2/A3) force these open. Tier 2 = the

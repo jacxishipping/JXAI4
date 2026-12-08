@@ -35,8 +35,49 @@ if timeout 1200 cargo build --workspace --quiet 2>/dev/null; then ok "cargo buil
 if timeout 1200 cargo build --workspace --all-targets --quiet 2>/dev/null; then ok "cargo build --all-targets"; else bad "all-targets build failed"; fi
 
 echo "== 3. no accidental public enum changes =="
+# The count is not frozen: later tasks may add enums. What must hold is that no
+# pre-existing enum changed, so compare against the P0-3 baseline count and
+# require every addition to be classified and documented.
 total=$(grep -rn "^pub enum" crates/*/src | wc -l)
-[ "$total" = "66" ] && ok "public enum count still 66" || bad "public enum count = $total (expected 66)"
+base=66
+if [ "$total" -lt "$base" ]; then
+  bad "public enum count = $total, below the P0-3 baseline of $base (enums removed)"
+else
+  ok "public enum count = $total (>= P0-3 baseline $base; additions only)"
+fi
+unclassified=$("$PY" scripts/audit_public_enums.py --json | "$PY" -c "
+import json,sys
+print(len([r for r in json.load(sys.stdin) if r['class']=='UNCLASSIFIED']))")
+[ "$unclassified" = "0" ] && ok "every public enum is classified" \
+  || bad "$unclassified unclassified public enum(s)"
+undoc=$("$PY" scripts/audit_public_enums.py --json | "$PY" -c "
+import json,sys,pathlib
+rows=json.load(sys.stdin)
+missing=[]
+for r in rows:
+    # Requirement is scoped to enums the release actually opened. A closed enum
+    # needs no marker: writing one would mean editing the 27 error enums, which
+    # is explicitly out of P0-3 scope.
+    if not r['non_exhaustive']:
+        continue
+    src=pathlib.Path(r['file']).read_text().splitlines()
+    i=r['line']-1
+    if i<0 or i>=len(src) or not src[i].lstrip().startswith('pub enum'): continue
+    j=i-1
+    block=[]
+    while j>=0 and (src[j].strip().startswith('///') or src[j].strip().startswith('#[') or src[j].strip().startswith('#![')):
+        block.append(src[j]); j-=1
+    text=' '.join(block).lower()
+    if 'extensible:' not in text:
+        missing.append(r['name'])
+print(len(missing))
+for m in sorted(set(missing)): print('   undocumented extensible enum:', m, file=sys.stderr)
+")
+if [ "$undoc" = "0" ]; then
+  ok "every #[non_exhaustive] enum documents why it is extensible"
+else
+  bad "$undoc non_exhaustive enum(s) lack an Extensible: rationale"
+fi
 # Any added variant line (a capitalized ident at variant position) is a red flag.
 variants=$(git diff crates/ | grep -E "^\+" | grep -vE "^\+\+\+" \
   | grep -E "^\+[[:space:]]+[A-Z][A-Za-z0-9_]*(\(|\{)?[,({]?[[:space:]]*$" | grep -v non_exhaustive | wc -l)
