@@ -89,14 +89,55 @@ class V3ReleaseTests(unittest.TestCase):
             self.evidence(root, commit, fingerprint, status="not_run", reason="   ")
             with self.assertRaises(ValueError):
                 verify(root, commit, fingerprint)
+            # Every gate is not_run, so no platform has a performance bundle and
+            # none is fabricated. Reaching the verdict at all is the point: gate
+            # status must be decided before evidence is read, or an honest
+            # not_run becomes a FileNotFoundError.
             self.evidence(root, commit, fingerprint, status="not_run",
-                          reason="no aarch64 qualification host available")
-            results = self.performance(root, commit, fingerprint)
-            with patch("verify_v3_release.summarize", side_effect=results):
-                report = verify(root, commit, fingerprint)
+                          reason="no qualification host available")
+            report = verify(root, commit, fingerprint)
             # The gap is reported, and the verdict is explicitly not a pass.
             self.assertEqual(report["status"], "verified_with_unrun_gates")
-            self.assertEqual(len(report["not_run_gates"]), len(REQUIRED_GATES))
+            self.assertEqual(report["platforms"], [])
+            for gate in REQUIRED_GATES:
+                self.assertIn(gate, report["not_run_gates"])
+            for architecture in ("x86_64", "aarch64"):
+                self.assertIn(f"performance_{architecture}", report["not_run_gates"])
+
+    def test_not_run_platform_does_not_require_a_performance_bundle(self):
+        # The regression this pins: reading performance evidence before deciding
+        # gate status raised FileNotFoundError for a legitimately absent
+        # platform, replacing an honest not_run with a crash.
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            commit, fingerprint = "a" * 40, "b" * 64
+            gates = self.evidence(root, commit, fingerprint)
+            gates["native_aarch64"] = {"status": "not_run", "reason": "no aarch64 host"}
+            (root / "gates.json").write_text(json.dumps(ledger(gates)))
+            # Only x86_64 evidence exists, as it would in reality.
+            results = []
+            directory = root / "performance-x86_64"
+            directory.mkdir()
+            raw = directory / "test-v3-0.json.gz"
+            with gzip.open(raw, "wt") as stream:
+                json.dump({"implementation": "v3"}, stream)
+            recomputed = {"verdict": "pass", "architecture": "x86_64",
+                          "sources": {"v3": (commit, fingerprint)}}
+            results.append(recomputed)
+            directory.joinpath("summary.json").write_text(
+                json.dumps(dict(recomputed, raw_artifacts={raw.name: sha(raw)})))
+            with patch("verify_v3_release.summarize", side_effect=results):
+                report = verify(root, commit, fingerprint)
+            self.assertEqual(report["status"], "verified_with_unrun_gates")
+            self.assertEqual(report["platforms"], ["x86_64"])
+            self.assertIn("native_aarch64", report["not_run_gates"])
+            # A not_run platform must not also ship a bundle; that combination is
+            # a contradiction rather than a harmless extra file, and it is caught
+            # before any evidence is read.
+            (root / "performance-aarch64").mkdir()
+            with patch("verify_v3_release.summarize", side_effect=results):
+                with self.assertRaises(ValueError):
+                    verify(root, commit, fingerprint)
 
     def test_incomplete_inventory_and_unqualified_gates_are_rejected(self):
         with tempfile.TemporaryDirectory() as temporary:

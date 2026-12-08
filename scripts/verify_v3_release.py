@@ -95,6 +95,15 @@ def verify(root, commit, fingerprint):
     platforms = []
     for architecture in ("x86_64", "aarch64"):
         directory = root / f"performance-{architecture}"
+        # Gate status is decided before evidence is recomputed, not after. A
+        # platform whose gate is legitimately not_run has no performance bundle,
+        # so reading one first would raise FileNotFoundError and turn an honest
+        # not_run into a crash - the opposite of what the status is for.
+        if statuses.get(f"native_{architecture}") == "not_run":
+            require(not directory.exists(),
+                    f"not_run platform still has performance evidence: {architecture}")
+            not_run.append(f"performance_{architecture}")
+            continue
         summary = json.loads((directory / "summary.json").read_text())
         reports = []
         for name, expected_hash in summary["raw_artifacts"].items():
