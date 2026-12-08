@@ -312,7 +312,7 @@ Gate: `scripts/p0_6_acceptance.sh`.
 
 ---
 
-## P0-7. Identity and smoke-test gates
+## P0-7. Identity and smoke-test gates — **COMPLETE**
 
 **Why:** Q2 found a real hole. `tokenizer_profile` is gated but `smoke_first_id`
 is not, so a mode change alters smoke output silently.
@@ -331,6 +331,29 @@ is not, so a mode change alters smoke output silently.
 - Filling a `null` profile requires an explicit baseline commit.
 
 **Verification:** two negative tests (mode change, smoke ID change), one positive.
+
+**Result (2026-12-08)**
+
+`smoke_prompt` and `smoke_first_id` are now identity fields in
+`scripts/public_api_snapshot.py`, so the first decoded token id is gated and a
+tokenizer mode change can no longer alter smoke output silently. The baseline
+commit is deliberate and reviewed: the delta is exactly the two new keys on all
+seven checkpoints, with **zero** pre-existing key changed
+(`git diff` is additions only, no removals), and no other identity field drifted.
+
+This also gates the two `null` profiles that P0-5 would otherwise have rewritten
+as a side effect. `tinymistral-248m-q8_0` (`[1, 450, 4996, 338]` → 9649) and
+`gemma3-270m-q8_0` (`[2, 9259]` → 236764) now have recorded values, so filling
+either profile requires an explicit baseline commit rather than passing quietly.
+
+`compare_identities` is unchanged and still raises on an empty baseline as well
+as on a changed key, so wiping the file fails closed rather than vacuously
+passing.
+
+Gate `scripts/p0_7_acceptance.sh` — all seven checks pass: smoke fields gated;
+clean tree passes (positive); tokenizer mode change rejected; smoke first-id
+change rejected; smoke prompt change rejected; empty baseline rejected; every
+checkpoint covered with non-null smoke values.
 
 ---
 
