@@ -495,11 +495,23 @@ for a run that did not happen.
 
 ---
 
-## P1 (after P0)
+## P1 (after P0) — **COMPLETE**
 
-- P1-1 `docs/V3.md:150` Mistral tokenizer relabel (D2).
-- P1-2 Reference-pin registry (D11).
-- P1-3 Per-surface tolerance policy documented (D12).
+- P1-1 `docs/V3.md:150` Mistral tokenizer relabel (D2). **Done** (`6a9c1b3`):
+  relabelled as BPE with SPM-style pre-tokenization, keeping the Gemma 3 SPM
+  claim scoped to a code-path statement. The label was the defect, not the
+  algorithm.
+- P1-2 Reference-pin registry (D11). **Done** (`df2790f`):
+  `docs/reference-pins.json` is the single registry;
+  `scripts/verify_reference_pins.py` fails closed on a drifting script or a
+  report filed under an unregistered pin. Both negatives are wired into
+  `scripts/p1_acceptance.sh`.
+- P1-3 Per-surface tolerance policy documented (D12). **Done** (`20f157a`):
+  `docs/TOLERANCE_POLICY.md` separates bit-exact surfaces from tolerated ones and
+  cites a measured basis for every tolerance. The Codestral end-to-end row is
+  left unset rather than invented.
+
+Gate: `scripts/p1_acceptance.sh` (18 checks, including both pin negatives).
 
 ## P2 (deferred or blocked)
 
