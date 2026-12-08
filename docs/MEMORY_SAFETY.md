@@ -117,9 +117,18 @@ recorder execution, independent of the local postprocessing corrections above.
 ## Explicit unsafe boundary review
 
 The [source-pinned review](qualification/unsafe-review.json) inventories all
-currently explicit production unsafe sites under `crates/`: 17 unsafe blocks
-and 11 unsafe function declarations in five files. Four additional blocks are
-test-only calls to the mapping constructor. The review examined:
+currently explicit production unsafe sites under `crates/`: 23 unsafe blocks
+and 15 unsafe function declarations in five files. Four additional blocks are
+test-only calls to the mapping constructor.
+
+The count was 17 and 11 when the review was first written. Six sites were added
+afterwards by the W3 quantized row-dot dispatches and the packed-tile GEMM, and the
+inventory has been re-reviewed at the new count rather than having its totals
+raised: `gemm_packed_tile` on both targets and `q8_row_dot`/`q4_row_dot` in the
+dispatch module were each traced to their call sites, which supply `rows 1..=4`,
+`depth 1..=64`, a `64*NR` packed panel and a `4*NR` exclusive sum tile. No pointer
+escapes and no shared mutable kernel state. This remains a focused author review,
+not an independent human audit. The review examined:
 
 - The public mapping precondition: immutable/nontruncated regular-file backing
   through all borrows, bounded lengths, empty-file behavior, checked byte ranges

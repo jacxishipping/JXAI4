@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "reviewed_at_utc": "2026-12-04T19:18:51.166146+00:00",
-  "rust_source_sha256": "003afc660d59dde4a642c1d2f8d4dd1f04ac17147a23093dc2a89db4b75f1c29",
+  "reviewed_at_utc": "2026-12-08T05:57:23.607008+00:00",
+  "rust_source_sha256": "4a1d4ef347ed2a9d32d3c420d95a8f3732bcb254afe6c5eddcefcba0cdc787a2",
   "scope": "Focused author review of all currently explicit project production unsafe blocks/functions in crates/, with partial called-dependency boundary tracing. Not an independent human audit or a proof over macro expansions, all dependency implementations, compiler/OS behavior or every future input/schedule.",
   "independent_review": false,
   "critical_findings_in_reviewed_scope": [],
-  "production_unsafe_blocks": 17,
-  "production_unsafe_functions": 11,
+  "production_unsafe_blocks": 23,
+  "production_unsafe_functions": 15,
   "modules": [
     {
       "path": "crates/rci-memory/src/mapping.rs",
@@ -26,27 +26,27 @@
     },
     {
       "path": "crates/rci-kernels/src/simd/mod.rs",
-      "sha256": "71add179fa08e04becd9b193c7ed07ab6abdfb2afefba77eac4889919c8e3b08",
-      "unsafe_blocks": 2,
+      "sha256": "1b22008447f2a92f170c0bcd670ae4a99f2a12cbf02d7241570fc60e134d0f7f",
+      "unsafe_blocks": 4,
       "unsafe_functions": 0,
       "area": "Safe SIMD and packed-tile entry",
-      "review": "Request validation proves ranks/products/view lengths before raw calls. Contiguous slices preserve checked bounds; Rust borrows enforce exclusive outputs. Process CPU/OS usability is rechecked at both direct entry paths. Packed rows/depth and fixed stack arrays bound all backend loads; padding and sum arrays are initialized. No pointer escapes or shared mutable kernel state."
+      "review": "Request validation proves ranks/products/view lengths before raw calls. Contiguous slices preserve checked bounds; Rust borrows enforce exclusive outputs. Process CPU/OS usability is rechecked at every direct entry path, including the two quantized row-dot dispatches added for W3: q8_row_dot and q4_row_dot each re-check whole-block lengths (34 or 18 bytes per 32 activations) and feature availability before the unsafe call, and both slices are shared and immutable. Packed rows/depth and fixed stack arrays bound all backend loads; padding and sum arrays are initialized. No pointer escapes or shared mutable kernel state. Re-reviewed 2026-12-08 at 23 blocks/15 functions after six sites were added since the previous inventory."
     },
     {
       "path": "crates/rci-kernels/src/simd/x86_64.rs",
-      "sha256": "b434a030bf1b76a955c67625fb7c90f81e8e6556e61e2da02687e26a0a9fc0ce",
-      "unsafe_blocks": 5,
-      "unsafe_functions": 5,
+      "sha256": "f710832d445d7fa6de95e77f5a5b1fc14e568e6d139fa5066f6f99a55a30b5cc",
+      "unsafe_blocks": 7,
+      "unsafe_functions": 7,
       "area": "Private AVX2 intrinsics",
-      "review": "Five private target_feature functions are reached only through checked entry points. Eight-lane guards stay in slices, unaligned loads require only f32 alignment, scalar tails are checked. Matrix indices are bounded by validated products. Packed depth <=64 and rows <=4 stay in 1024-float B and 64-float sum arrays; all loaded lanes are initialized. Separate multiply/add and increasing K order retain documented arithmetic."
+      "review": "Seven private target_feature functions are reached only through checked entry points. Eight-lane guards stay in slices, unaligned loads require only f32 alignment, scalar tails are checked. Matrix indices are bounded by validated products. gemm_packed_tile (added since the previous inventory) reads sums at eight 8-lane offsets for a 4x16 accumulator tile and B at 2*LANES per depth step; its sole call site supplies rows 1..=4, depth 1..=64, row+rows<=m, start+depth<=k, a 64*NR packed B and a 4*NR exclusive sum tile, so every load and store stays inside those allocations. Separate multiply/add and increasing K order retain documented arithmetic."
     },
     {
       "path": "crates/rci-kernels/src/simd/aarch64.rs",
-      "sha256": "0843b3c20f355cd8d933c4239ee5a3bfb29eca8677b0f2d93e0245751cc2987b",
-      "unsafe_blocks": 5,
-      "unsafe_functions": 5,
+      "sha256": "b114271cb57ffd56ea8c4d7c83da873347a39c28fbe76f1a6f6145f3c9145035",
+      "unsafe_blocks": 7,
+      "unsafe_functions": 7,
       "area": "Private NEON intrinsics",
-      "review": "The same ownership/bounds argument applies to four-lane native vectors. Packed depth <=64 and rows <=4 stay in 512-float B and 32-float sum arrays. All lane loads/stores are unaligned-compatible and bounded. Native ARM ordinary differential/checkpoint tests pass; local ASan is x86_64 only until the new ARM sanitizer job is observed."
+      "review": "The same ownership/bounds argument applies to four-lane native vectors, including gemm_packed_tile, whose NEON accumulator tile is 4x8 over the same 64*NR packed B and 4*NR exclusive sum arrays. All lane loads/stores are unaligned-compatible and bounded. Native ARM ordinary differential/checkpoint tests pass; local ASan is x86_64 only until the new ARM sanitizer job is observed."
     }
   ],
   "test_only_unsafe_blocks": 4,
