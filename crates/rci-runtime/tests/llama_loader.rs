@@ -253,9 +253,6 @@ fn q4_q8_gguf_matrices_stay_compressed_and_match_expanded_weights_including_tied
                     for block in 0..blocks {
                         raw.extend(0x2400u16.to_le_bytes());
                         match format {
-                            QuantFormat::BF16 | QuantFormat::F16 => {
-                                unreachable!("Q4/Q8 fixture")
-                            }
                             QuantFormat::Q4_0 => {
                                 let codes: Vec<u8> = (0..16)
                                     .map(|k| ((block * 7 + index * 3 + k * 11) % 256) as u8)
@@ -275,6 +272,11 @@ fn q4_q8_gguf_matrices_stay_compressed_and_match_expanded_weights_including_tied
                                     decoded.push(f32::from(code) / 64.);
                                 }
                             }
+                            // QuantFormat is non-exhaustive. This fixture only
+                            // synthesises Q4_0/Q8_0 payloads; any other format is a
+                            // test-precondition violation, so name it and abort
+                            // rather than decode it with the wrong codec.
+                            other => panic!("llama fixture: no synthesised payload for {other:?}"),
                         }
                     }
                     reference.values = decoded;

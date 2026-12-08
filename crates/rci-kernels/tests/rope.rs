@@ -47,9 +47,14 @@ fn both_layouts_match_independent_complex_rotation_across_shapes_and_positions()
                     for h in 0..heads {
                         let offset = (t * heads + h) * width;
                         for j in 0..rotary / 2 {
+                            // RopeLayout is non-exhaustive. This is an
+                            // independent reference oracle, so an unknown layout
+                            // must abort rather than reuse another layout's index
+                            // pairing and validate the kernel against itself.
                             let (a, b) = match layout {
                                 RopeLayout::Interleaved => (j * 2, j * 2 + 1),
                                 RopeLayout::SplitHalf => (j, j + rotary / 2),
+                                other => panic!("rope oracle: unrecognised RopeLayout {other:?}"),
                             };
                             let theta = f64::from(position)
                                 / 2.5
@@ -95,9 +100,12 @@ fn hand_computed_pairing_and_position_zero_identity() {
             &mut TensorViewMut::new(&mut output, meta(&[1, 1, 5])).unwrap(),
         )
         .unwrap();
+        // RopeLayout is non-exhaustive; an unknown layout has no defined
+        // reference value, so refuse rather than assert against a guessed one.
         let other = match layout {
             RopeLayout::Interleaved => 2.,
             RopeLayout::SplitHalf => 3.,
+            other => panic!("rope oracle: unrecognised RopeLayout {other:?}"),
         };
         close(output[0], 1f64.cos() - other * 1f64.sin());
         assert_eq!(output[4], 5.);

@@ -119,11 +119,14 @@ impl From<ComputeError> for DecoderError {
     }
 }
 
+/// Extensible: annotated `#[non_exhaustive]` because runtime capabilities and backends grow as support is added.
+/// See `docs/API_POLICY.md` enum-extensibility rule.
 /// FP32 projections use `[input,output]`; compressed projections use output-major
 /// `[output,input]` rows. Embeddings use `[vocabulary,width]` in both forms.
 /// Normalization weights must remain FP32. The historical `Quantized` variant
 /// also stores retained BF16 matrices; activations and accumulation remain FP32.
 #[derive(Debug)]
+#[non_exhaustive]
 pub enum DecoderWeight {
     F32(OwnedTensor<f32>),
     Quantized(OwnedQuantMatrix),
@@ -457,13 +460,19 @@ struct BlockState {
     pool: KvBlockPool,
     caches: Vec<BlockKvCache>,
 }
+/// Extensible: annotated `#[non_exhaustive]` because runtime capabilities and backends grow as support is added.
+/// See `docs/API_POLICY.md` enum-extensibility rule.
 /// Explicit opt-in; the reference backend remains the compatibility default.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum AttentionBackend {
     Reference,
     Online,
 }
+/// Extensible: annotated `#[non_exhaustive]` because runtime capabilities and backends grow as support is added.
+/// See `docs/API_POLICY.md` enum-extensibility rule.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[non_exhaustive]
 pub enum LogitsMode {
     #[default]
     Last,
@@ -503,7 +512,10 @@ pub struct BlockAttentionReport {
     pub kv_heads: usize,
     pub head_width: usize,
 }
+/// Extensible: annotated `#[non_exhaustive]` because runtime capabilities and backends grow as support is added.
+/// See `docs/API_POLICY.md` enum-extensibility rule.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum QuantizedOperation {
     Embedding,
     Gemm,

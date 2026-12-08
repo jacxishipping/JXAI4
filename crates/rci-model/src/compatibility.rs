@@ -2,7 +2,10 @@
 //! Entries describe measured profiles; only strict runtime loading validates a
 //! file. No filename, family-name or architecture-only compatibility inference.
 use crate::{DecoderDimensions, ModelError, ModelMetadata};
+/// Extensible: annotated `#[non_exhaustive]` because model architectures and their policies grow over time.
+/// See `docs/API_POLICY.md` enum-extensibility rule.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum ArchitectureId {
     Llama,
     Qwen2,
@@ -68,7 +71,10 @@ impl ArchitectureRegistry {
         Ok(())
     }
 }
+/// Extensible: annotated `#[non_exhaustive]` because quantization/tensor formats grow as new encodings are added.
+/// See `docs/API_POLICY.md` enum-extensibility rule.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum MatrixFormat {
     F32,
     Q4_0,
@@ -85,7 +91,10 @@ impl MatrixFormat {
         }
     }
 }
+/// Extensible: annotated `#[non_exhaustive]` because model architectures and their policies grow over time.
+/// See `docs/API_POLICY.md` enum-extensibility rule.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum TokenizerProfile {
     LlamaSpm,
     Qwen2Bpe,
@@ -98,7 +107,10 @@ impl TokenizerProfile {
         }
     }
 }
+/// Extensible: annotated `#[non_exhaustive]` because model architectures and their policies grow over time.
+/// See `docs/API_POLICY.md` enum-extensibility rule.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum AttentionPolicy {
     FullCausal,
     Sliding { window: u32 },

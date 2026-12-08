@@ -66,7 +66,10 @@ pub use tokens::{TokenInput, TokenInputId};
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct TensorId(pub usize);
 
+/// Extensible: annotated `#[non_exhaustive]` because runtime capabilities and backends grow as support is added.
+/// See `docs/API_POLICY.md` enum-extensibility rule.
 #[derive(Debug, Clone, Copy)]
+#[non_exhaustive]
 pub enum Operator {
     Add,
     Multiply,

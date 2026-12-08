@@ -111,6 +111,16 @@ pub fn load_architecture<R: Read + Seek>(
                 crate::llama::DenseArchitecture::MistralSwa(window),
             )?
         }
+        // ArchitectureId is non-exhaustive. A caller-requested architecture this
+        // build has no adapter for must fail closed rather than fall through to a
+        // working loader. Reported through the existing load-error variant so no
+        // error enum gains a variant in this release.
+        other => {
+            return Err(RegistryError::Load(LlamaLoadError::Unsupported(format!(
+                "no executable adapter for architecture {}",
+                other.as_str()
+            ))))
+        }
     })
 }
 /// Successfully checked exact identity plus a strictly loaded model. This owns
@@ -159,6 +169,14 @@ pub fn load_checkpoint<R: Read + Seek>(
                 true,
                 crate::llama::DenseArchitecture::MistralSwa(window),
             )?
+        }
+        // ArchitectureId is non-exhaustive. A catalogue entry naming an
+        // architecture this build cannot execute is a catalogue/dispatch
+        // mismatch; fail closed instead of falling through to a working loader.
+        other => {
+            return Err(RegistryError::CatalogueMismatch(
+                other.as_str(),
+            ))
         }
     };
     check_loaded(entry, &model, options)?;

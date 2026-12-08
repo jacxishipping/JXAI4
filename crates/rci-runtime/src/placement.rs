@@ -11,7 +11,10 @@ pub struct WorkerOptions {
     pub placement: WorkerPlacement,
     pub memory_policy: NumaPolicy,
 }
+/// Extensible: annotated `#[non_exhaustive]` because runtime capabilities and backends grow as support is added.
+/// See `docs/API_POLICY.md` enum-extensibility rule.
 #[derive(Debug, Clone, Default)]
+#[non_exhaustive]
 pub enum WorkerPlacement {
     /// Preserve each worker's inherited affinity; observations are best effort.
     #[default]

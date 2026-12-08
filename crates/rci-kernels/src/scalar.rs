@@ -7,7 +7,10 @@ use crate::KernelError;
 use crate::validation;
 use rci_tensor::{TensorView, TensorViewMut};
 
+/// Extensible: annotated `#[non_exhaustive]` because runtime capabilities and backends grow as support is added.
+/// See `docs/API_POLICY.md` enum-extensibility rule.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum BinaryOp {
     Add,
     Multiply,

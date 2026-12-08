@@ -100,6 +100,10 @@ fn every_registered_dispatch_executes_the_same_strict_adapter_with_bounded_paylo
                     dense: LlamaLoadOptions::default(),
                 },
             ),
+            // ArchitectureId is non-exhaustive. This parity test enumerates each
+            // architecture that has a direct loader; a new variant must fail here
+            // so it cannot pass parity untested.
+            other => panic!("registry parity test: no direct loader for {other:?}"),
         }
         .unwrap();
         assert_eq!(

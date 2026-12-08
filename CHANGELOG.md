@@ -1,5 +1,47 @@
 # Changelog
 
+## 3.0.0 — Unreleased
+
+### Breaking: selective `#[non_exhaustive]` on public enums
+
+29 of the 66 public enums are now `#[non_exhaustive]`. Downstream crates that
+match one of them exhaustively will no longer compile and must add a wildcard
+arm. No enum gained or lost a variant in this change.
+
+The selection is deliberate, not blanket:
+
+| Category | Count | Decision |
+|---|---|---|
+| Tier-1 extensible (forced open by this release) | 4 | Annotated |
+| Tier-2 extensible (documented rule) | 25 | Annotated |
+| Error enums | 27 | Remain exhaustive |
+| Fixed vocabularies | 10 | Remain exhaustive |
+| **Total** | **66** | **29 annotated, 37 closed** |
+
+Tier 1: `ArchitectureId`, `TokenizerProfile`, `QuantFormat`, `DecoderWeight`.
+The inventory, with per-enum justification, is `audit/NON_EXHAUSTIVE_INVENTORY.md`;
+regenerate with `scripts/audit_public_enums.py`. The rule is normative in
+`docs/API_POLICY.md`.
+
+Error enums stay exhaustive on purpose: they grow often needed, and an
+exhaustive error match is a legitimate caller expectation. Annotating them would
+break every such caller for little benefit, so they are excluded from 3.0.0.
+
+Runtime behaviour is unchanged. Two dispatch sites that previously relied on
+being exhaustive now return a typed error for an unknown enum value instead of
+falling through: `rci_kernels::quantized` (unrecognised `QuantFormat`) and
+`rci_runtime::registry` (`CatalogueMismatch` / `LlamaLoadError::Unsupported` for
+an architecture this build cannot execute). No path panics on an externally
+constructible value.
+
+`QuantizationFormat` (`rci-tensor`) is annotated like any other format enum, but
+keeps its documented divergence: it deliberately lags `rci-quant::QuantFormat` in
+its variants. Do **not** mirror `QuantFormat` variants into it; the two are not
+the same enum and must not be kept identical.
+
+Behavioural compatibility is preserved; source compatibility is not. See
+`docs/API_POLICY.md` for the migration rule.
+
 ## 2.0.0 — Unreleased
 
 - Guarded Q4_0/Q8_0 tiled GEMM dispatch reuses the existing AVX2/NEON packed

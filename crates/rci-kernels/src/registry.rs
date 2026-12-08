@@ -20,8 +20,11 @@ use rci_hardware::{Architecture, HardwareInfo};
 use rci_tensor::{Layout, TensorMetadata, TensorView, TensorViewMut};
 use serde::Serialize;
 
+/// Extensible: annotated `#[non_exhaustive]` because runtime capabilities and backends grow as support is added.
+/// See `docs/API_POLICY.md` enum-extensibility rule.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
+#[non_exhaustive]
 pub enum Operation {
     Add,
     Multiply,
@@ -43,8 +46,11 @@ pub enum Operation {
     Reshape,
 }
 
+/// Extensible: annotated `#[non_exhaustive]` because runtime capabilities and backends grow as support is added.
+/// See `docs/API_POLICY.md` enum-extensibility rule.
 /// Typed requests prevent scalar/quantized storage reinterpretation. Construction
 /// borrows output exclusively; selection alone never writes it.
+#[non_exhaustive]
 pub enum Request<'a, 'data> {
     AddRows {
         a: &'a TensorView<'data, f32>,
@@ -443,19 +449,28 @@ impl Request<'_, '_> {
     }
 }
 
+/// Extensible: annotated `#[non_exhaustive]` because runtime capabilities and backends grow as support is added.
+/// See `docs/API_POLICY.md` enum-extensibility rule.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
+#[non_exhaustive]
 pub enum Backend {
     Scalar,
     Simd,
 }
+/// Extensible: annotated `#[non_exhaustive]` because runtime capabilities and backends grow as support is added.
+/// See `docs/API_POLICY.md` enum-extensibility rule.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
+#[non_exhaustive]
 pub enum LayoutSupport {
     AnyValidated,
     Contiguous,
 }
+/// Extensible: annotated `#[non_exhaustive]` because runtime capabilities and backends grow as support is added.
+/// See `docs/API_POLICY.md` enum-extensibility rule.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[non_exhaustive]
 pub enum Precision {
     F32,
     F64,
@@ -503,8 +518,11 @@ pub struct Workload {
     pub reduction_size: usize,
 }
 
+/// Extensible: annotated `#[non_exhaustive]` because runtime capabilities and backends grow as support is added.
+/// See `docs/API_POLICY.md` enum-extensibility rule.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(tag = "reason", content = "detail", rename_all = "snake_case")]
+#[non_exhaustive]
 pub enum Rejection {
     Architecture,
     FeatureNotUsable(&'static str),

@@ -14,9 +14,12 @@ mod linux;
 
 use serde::Serialize;
 
+/// Extensible: annotated `#[non_exhaustive]` because runtime capabilities and backends grow as support is added.
+/// See `docs/API_POLICY.md` enum-extensibility rule.
 /// Architecture supported by the discovery layer, independent of kernel support.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
+#[non_exhaustive]
 pub enum Architecture {
     X86_64,
     Aarch64,

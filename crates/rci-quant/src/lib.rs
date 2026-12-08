@@ -6,9 +6,12 @@
 
 pub mod kquant;
 
+/// Extensible: annotated `#[non_exhaustive]` because quantization/tensor formats grow as new encodings are added.
+/// See `docs/API_POLICY.md` enum-extensibility rule.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 /// Retained weight format. F16 and BF16 are floating-point formats, not block
 /// quantization, so each stores one element per two bytes with no block scale.
+#[non_exhaustive]
 pub enum QuantFormat {
     Q4_0,
     Q8_0,

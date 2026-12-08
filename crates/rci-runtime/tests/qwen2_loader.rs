@@ -235,9 +235,10 @@ fn retained(format: Option<QuantFormat>) -> (Vec<DecoderWeight>, Vec<OwnedTensor
                     }
                 }
             }
-            // Not exercised here: this fixture's matrix set is generated from Q4/Q8/BF16
-            // callers only, so F16 has no synthesised payload in this test.
-            QuantFormat::F16 => unreachable!("Q4/Q8/BF16 fixture"),
+            // QuantFormat is non-exhaustive. This fixture only synthesises Q4/Q8/BF16
+            // payloads, so any other format means the test was asked for a matrix it
+            // cannot build. Panic with the format named instead of reusing a codec.
+            other => panic!("qwen2 fixture: no synthesised payload for {other:?}"),
         }
         let q = QuantMatrix::new(format, rows, cols, &raw).unwrap();
         let mut decoded = vec![0.; rows * cols];

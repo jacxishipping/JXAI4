@@ -160,12 +160,18 @@ fn weights(format: QuantFormat, mixed: bool) -> (DecoderWeights, DecoderWeights)
                 block[..2].copy_from_slice(&0x2400u16.to_le_bytes()); // exact scale 1/64
                 for (i, code) in block[2..].iter_mut().enumerate() {
                     *code = match format {
-                        QuantFormat::BF16 | QuantFormat::F16 => unreachable!("Q4/Q8 fixture"),
                         QuantFormat::Q4_0 => ((i + block_index * 3 + index) % 256) as u8,
                         QuantFormat::Q8_0 => {
                             ((i as i32 * 7 + block_index as i32 + index as i32) % 23 - 11) as i8
                                 as u8
                         }
+                        // QuantFormat is non-exhaustive. This generator writes a
+                        // two-byte f16 scale at block[..2], which is only correct
+                        // for Q4_0/Q8_0. A K-quant block is 144 or 210 bytes with
+                        // its scale at a different offset, so a fallback here would
+                        // synthesise a corrupt block and "validate" the decoder
+                        // against garbage.
+                        other => panic!("quantized_decoder fixture: unsupported format {other:?}"),
                     };
                 }
             }

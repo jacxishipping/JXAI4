@@ -82,9 +82,12 @@ impl From<std::io::Error> for GgufError {
     }
 }
 
+/// Extensible: annotated `#[non_exhaustive]` because quantization/tensor formats grow as new encodings are added.
+/// See `docs/API_POLICY.md` enum-extensibility rule.
 /// Float bit patterns preserve NaNs and infinities losslessly in JSON reports.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(tag = "type", content = "value")]
+#[non_exhaustive]
 pub enum MetadataValue {
     U8(u8),
     I8(i8),
@@ -104,7 +107,10 @@ pub enum MetadataValue {
     F64Bits(u64),
 }
 
+/// Extensible: annotated `#[non_exhaustive]` because quantization/tensor formats grow as new encodings are added.
+/// See `docs/API_POLICY.md` enum-extensibility rule.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[non_exhaustive]
 pub enum TensorType {
     F32,
     F16,

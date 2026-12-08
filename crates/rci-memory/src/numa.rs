@@ -5,7 +5,10 @@
 use std::{collections::BTreeSet, fmt, io};
 pub const MAX_NUMA_NODES: u32 = 4096;
 const MAX_PROBE_PAGES: usize = 256;
+/// Extensible: annotated `#[non_exhaustive]` because runtime capabilities and backends grow as support is added.
+/// See `docs/API_POLICY.md` enum-extensibility rule.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum NumaPolicy {
     #[default]
     Inherit,

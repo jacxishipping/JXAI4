@@ -43,6 +43,81 @@ exhaustive enum variants and documented side effects when evaluating compatibili
 Adding fields to externally constructible structs or variants to exhaustive enums
 can break downstream code. Do not classify those as harmless additions.
 
+## Enum extensibility rule
+
+Owner decision 2026-12-08 (A2). This rule is normative for every public enum.
+
+**Annotate `#[non_exhaustive]` when** the enum's variants represent an extensible
+*model format, architecture, backend, or runtime capability*. Those domains grow
+by design: new quantization formats, new architectures, new backends.
+
+**Keep the enum exhaustive when** the domain is closed: a fixed wire vocabulary,
+a fixed state set, or a bit-width/precision table whose members are defined by an
+external specification and cannot be extended by this project.
+
+**Every new public enum must document its classification** in a `///` comment:
+either "extensible: annotated because <domain>" or "closed: exhaustive because
+<reason>". A reviewer must be able to reject an enum that states neither.
+
+Current inventory: 66 public enums, 29 classified extensible, 37 closed.
+Regenerate with `scripts/audit_public_enums.py`; do not hand-count.
+
+### Why this is a breaking change, not a free hardening
+
+`#[non_exhaustive]` is **not** backward compatible. Attaching it to an enum breaks
+every existing exhaustive `match` on that enum, in this workspace and downstream.
+It buys forward compatibility only. Therefore:
+
+- The annotation must ship in a **major** version (3.0.0), together with the
+  variant additions that motivated it. Splitting them pays the major bump twice.
+- The annotation and the variant additions are one reviewed change, not two.
+- Workspace crates are downstream crates for this purpose. `rci-runtime`
+  matching on `rci-model`'s enums is a downstream consumer.
+
+### Closed enums are still allowed to grow - expensively
+
+An exhaustive enum that later needs a variant is a major change. The rule above
+is a judgement about likelihood, not a promise that a "closed" enum can never
+grow. If a closed enum must grow, record it as a breaking change; do not
+retroactively reclassify it to avoid the version bump.
+
+### Error enums are deliberately excluded
+
+27 of the 66 public enums are error types. They grow often, but they are **not**
+annotated in 3.0.0. Annotating them breaks every caller that matches errors
+exhaustively while buying little (callers already carry a catch-all), and the
+rule above names formats/architectures/backends/capabilities, not errors.
+
+**Decided by the owner 2026-12-08:** all 27 error enums remain exhaustive and are
+out of scope for 3.0.0. This is settled policy, not an open question. Reopening it
+would be a policy change requiring its own review, not a scope addition to P0-3.
+
+### Implemented: P0-3
+
+The rule is applied, not only written. 29 enums carry `#[non_exhaustive]`; each
+annotated enum has a classification comment. Compiler diagnostics determined the
+wildcard repairs, and every repair fails closed (typed error or a named panic in
+test-only reference code) rather than falling through. Proof that the attribute is
+in force across the crate boundary, with the captured diagnostic, is
+`scripts/verify_non_exhaustive.sh`.
+
+## Intentional divergence: `QuantizationFormat`
+
+`rci-tensor::QuantizationFormat` (`crates/rci-tensor/src/metadata.rs:4`) has only
+`Q4_0` and `Q8_0`, while `rci-quant::QuantFormat` carries `Q4_0`, `Q8_0`, `F16`,
+`BF16` and - from 3.0.0 - the K-quants. **This divergence is intentional and must
+not be "fixed" by mirroring variants.**
+
+`QuantizationFormat`'s companion `QuantizedBlockMetadata` is a documented
+placeholder that can construct neither `TensorMetadata` nor a storage view
+(`crates/rci-tensor/src/metadata.rs:9-10`), and the type has a single test use.
+Adding variants to an inert type would create a second, unqualified source of
+truth for supported formats. The qualified set lives in `rci-quant`.
+
+When `rci-tensor` eventually gains real quantized storage views, its
+`QuantizationFormat` must be reconciled with `QuantFormat` in a reviewed change -
+as a deliberate widening, not as background consistency work.
+
 The public error enums are structured matching interfaces. `Display` text is for
 diagnostics and is not a machine-readable protocol; do not parse its wording.
 Preserve documented error conditions, ownership return, failure atomicity and

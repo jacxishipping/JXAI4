@@ -3,9 +3,12 @@ use crate::KernelError;
 use rci_tensor::TensorShape;
 use serde::Serialize;
 
+/// Extensible: annotated `#[non_exhaustive]` because runtime capabilities and backends grow as support is added.
+/// See `docs/API_POLICY.md` enum-extensibility rule.
 /// Pairing within the first rotary-width channels; trailing channels are copied.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
+#[non_exhaustive]
 pub enum RopeLayout {
     /// Pair channels (0,1), (2,3), ... .
     Interleaved,
@@ -100,9 +103,12 @@ impl RopeConfig {
     }
 }
 
+/// Extensible: annotated `#[non_exhaustive]` because runtime capabilities and backends grow as support is added.
+/// See `docs/API_POLICY.md` enum-extensibility rule.
 /// Integer positions, independent of token IDs. Explicit positions may repeat or
 /// be nonmonotonic. Contiguous positions advance by one from start, without allocation.
 #[derive(Debug, Clone, Copy)]
+#[non_exhaustive]
 pub enum RopePositions<'a> {
     Explicit(&'a [u32]),
     Contiguous { start: u32 },

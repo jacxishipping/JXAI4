@@ -1,6 +1,9 @@
 use crate::TensorError;
 
+/// Extensible: annotated `#[non_exhaustive]` because quantization/tensor formats grow as new encodings are added.
+/// See `docs/API_POLICY.md` enum-extensibility rule.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum QuantizationFormat {
     Q4_0,
     Q8_0,
@@ -15,7 +18,10 @@ pub struct QuantizedBlockMetadata {
     pub encoded_bytes_per_block: Option<usize>,
 }
 
+/// Extensible: annotated `#[non_exhaustive]` because quantization/tensor formats grow as new encodings are added.
+/// See `docs/API_POLICY.md` enum-extensibility rule.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum DType {
     F32,
     F64,

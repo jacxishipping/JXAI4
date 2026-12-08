@@ -5,6 +5,9 @@ use serde::Serialize;
 
 pub const OUTPUT_TILE: usize = 16;
 
+/// Extensible: annotated `#[non_exhaustive]` because runtime capabilities and backends grow as support is added.
+/// See `docs/API_POLICY.md` enum-extensibility rule.
+#[non_exhaustive]
 pub enum Request<'a, 'data> {
     Gemm {
         weights: &'a QuantMatrix<'data>,
@@ -19,8 +22,11 @@ pub enum Request<'a, 'data> {
     },
 }
 
+/// Extensible: annotated `#[non_exhaustive]` because runtime capabilities and backends grow as support is added.
+/// See `docs/API_POLICY.md` enum-extensibility rule.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
+#[non_exhaustive]
 pub enum Fallback {
     ScalarPolicy,
     FeatureUnavailable,
@@ -169,6 +175,10 @@ pub(crate) fn run_with_capabilities(
         QuantFormat::Q8_0 => "scalar.q8_0.gemm",
         QuantFormat::F16 => "scalar.f16.gemm",
         QuantFormat::BF16 => "scalar.bf16.gemm",
+        // QuantFormat is non-exhaustive. A format this kernel has no scalar
+        // identifier for must fail closed; returning a plausible kernel id
+        // would report unsupported work as successful selection.
+        other => return Err(QuantError::UnsupportedType(other.gguf_type_id()).into()),
     };
     let mut report = SelectionReport {
         kernel_id: scalar_id,
