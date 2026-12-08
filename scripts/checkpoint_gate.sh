@@ -76,15 +76,22 @@ done
   && ok "0 tags (3.0.0 untagged, release gate closed)" \
   || bad "tags exist; publication requires explicit authorization"
 
-echo "== the two evidence gaps are still classified Deferred =="
-# Assert the negative: nobody may promote either to Validated without real assets.
-grep -qE 'P0-5B.*[Dd]eferred' docs/API_BASELINE_PROVENANCE.md \
-  && ok "P0-5B recorded as Deferred" \
-  || bad "P0-5B no longer recorded as Deferred"
+echo "== the outstanding evidence gaps are still classified honestly =="
+# Assert the negative: nobody may promote either gap to Validated without evidence.
+# P0-5B is Failed (asset obtained, implementation gap measured) - not Deferred, and
+# emphatically not Validated. Codestral is still blocked on assets.
+grep -qE 'P0-5B \| \*\*Failed\*\*' docs/API_BASELINE_PROVENANCE.md \
+  && ok "P0-5B recorded as Failed (not Validated)" \
+  || bad "P0-5B is no longer recorded as Failed"
 grep -qE 'Codestral.*[Dd]eferred' docs/API_BASELINE_PROVENANCE.md \
   && ok "Codestral logits recorded as Deferred" \
   || bad "Codestral logits no longer recorded as Deferred"
-pend "P0-5B real Mistral corpus parity: no genuine tokenizer.json/GGUF on this host"
+# The P0-5B record must still carry its measured numbers, so the failure cannot be
+# softened into a vague note later.
+grep -qE '50/84|50-51 of 84' docs/P0_5B_TOKENIZER_PARITY.md \
+  && ok "P0-5B record retains its measured parity numbers" \
+  || bad "docs/P0_5B_TOKENIZER_PARITY.md is missing the measured parity numbers"
+pend "P0-5B real Mistral corpus parity: FAILED - engine reproduces 50-51/84; see docs/P0_5B_TOKENIZER_PARITY.md"
 pend "Codestral logits: no pinned checkpoint; no suitable host"
 
 echo
@@ -92,4 +99,4 @@ if [ "$fail" -ne 0 ]; then
   echo "CHECKPOINT GATE: FAIL"
   exit 1
 fi
-echo "CHECKPOINT GATE: PASS (2 evidence gaps PENDING, not validated)"
+echo "CHECKPOINT GATE: PASS (P0-5B FAILED, Codestral PENDING; release not validated)"

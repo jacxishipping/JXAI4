@@ -125,8 +125,22 @@ unregistered major or a missing directory, instead of silently falling back.
 | P0-9 snapshot regeneration | Implemented / Verified-by-regeneration, **not** Validated |
 | x86_64 regeneration | Verified by regeneration |
 | aarch64 cross-generation | Verified by cross-generation, **not** ARM runtime validated |
-| P0-5B | Deferred |
+| P0-5B | **Failed** — asset available, implementation gap; see `docs/P0_5B_TOKENIZER_PARITY.md` |
 | Codestral logits | Deferred |
 
 Generated documentation is never runtime validation evidence. The release gate
 stays closed: no `3.0.0` tag, no publication.
+
+### P0-5B reclassification (2026-12-08)
+
+P0-5B was previously recorded as Deferred because the genuine Mistral
+`tokenizer.json` was believed unavailable on this host. That premise was wrong:
+the asset is fetchable and pinnable by revision. With the real asset in hand,
+real-corpus parity was measured and **failed** — this repository's tokenizer
+cannot load either published revision of that tokenizer, and its engine
+reproduces 50-51 of 84 reference rows rather than 84.
+
+This supersedes the Deferred classification on new evidence. It does not rewrite
+the earlier checkpoint: at `5797f4b` the "no asset" status was accurate for what
+was known then. Full record, including the asset-hash/revision trap that makes
+this comparison reproducible, in `docs/P0_5B_TOKENIZER_PARITY.md`.

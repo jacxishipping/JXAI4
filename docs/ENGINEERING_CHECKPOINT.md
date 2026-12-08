@@ -48,25 +48,36 @@ is ready".
 | P0-9 snapshot regeneration | Implemented / Verified-by-regeneration, **not** Validated | Generated documentation is an observation, not runtime evidence |
 | x86_64 regeneration | Verified by regeneration | Real renderer output, reproduced |
 | aarch64 cross-generation | Verified by cross-generation, **not** ARM runtime validated | Cross-compiled; no ARM hardware executed anything |
-| **P0-5B real corpus parity** | **Deferred** | No genuine `tokenizer.json` / GGUF on this host |
+| **P0-5B real corpus parity** | **Failed** (was Deferred) | Asset obtained and pinned; engine reproduces 50-51/84 reference rows. See `docs/P0_5B_TOKENIZER_PARITY.md` |
 | **Codestral logits** | **Deferred** | No pinned checkpoint; no suitable host |
 
-`scripts/checkpoint_gate.sh` enforces that both P0-5B and Codestral remain labelled
-`Deferred`. If someone greps for a promotion, the gate fails.
+`scripts/checkpoint_gate.sh` enforces that P0-5B remains labelled `Failed` and
+Codestral remains labelled `Deferred`. If someone greps for a promotion, the gate
+fails.
+
+P0-5B's move from `Deferred` to `Failed` happened **after** this checkpoint was
+recorded, and is the reason it is annotated "was Deferred" rather than edited in
+place: at `5797f4b` the "no asset" status was accurate for what was known then.
+The checkpoint's own recorded evidence is not rewritten. The reclassification
+rests on a genuinely new input — the asset turned out to be fetchable — and is
+documented in `docs/P0_5B_TOKENIZER_PARITY.md`.
 
 ## How to verify
 
 ```bash
 ./scripts/checkpoint_gate.sh
-# CHECKPOINT GATE: PASS (2 evidence gaps PENDING, not validated)
+# CHECKPOINT GATE: PASS (P0-5B FAILED, Codestral PENDING; release not validated)
 ```
 
-Expected output ends with exactly that line: PASS for the state, and the two gaps
-still PENDING. A PENDING line is **not** a pass and must never be quoted as one.
+Expected output ends with exactly that line: the state is intact, P0-5B is
+recorded as FAILED, and Codestral is still PENDING. Neither is a pass, and neither
+line may be quoted as one.
 
 The gate fails if any validation-relevant path drifts from `55281bd`, if the v3
-bytes change, if a tag appears, or if either evidence gap stops being labelled
-`Deferred`. Negative-tested: source drift and a dirty tree both return exit 1.
+bytes change, if a tag appears, if P0-5B stops being labelled `Failed`, if its
+measured numbers are removed, or if Codestral stops being `Deferred`.
+Negative-tested: source drift, a dirty tree, and all three classification
+regressions each return exit 1.
 
 ## When a new checkpoint is warranted
 
