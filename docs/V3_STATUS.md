@@ -187,8 +187,17 @@ does not trigger `3.0.0`. The workspace stays `2.0.0`.
   byte-oriented vocabulary and for any tokenizer whose tokens decode to whole
   UTF-8, but a tokenizer whose single token decodes to invalid UTF-8 without
   being a byte is reported as `UnknownToken` rather than guessed at.
-- **No sampling was run against a real checkpoint**, because no model file is
-  available on this host. All tests are synthetic and deterministic.
+- **No sampling was run against a real checkpoint.** Qualification model files
+  exist under `target/qualification-models/`, but the sampling tests are synthetic
+  and deterministic by design; a real-checkpoint sampling run is not claimed.
+- **Fuzz campaigns are bounded, not exhaustive.** Four targets cover the GGUF
+  directory, tokenizer, quantized row decoding and the dense loader, at roughly
+  18 million executions with no crash. Each target was mutation-tested and each
+  detected its planted defect. This is not a termination proof and no coverage
+  percentage is claimed; see [FUZZING.md](FUZZING.md).
+- **Three of the five missing V3 gates are now produced.** `parser_fuzz`,
+  `tokenizer_fuzz` and `quant_decode_fuzz` have targets. They are not yet
+  long-running campaigns: the numbers above come from single-minute runs.
 
 ## Verification performed on this host
 
@@ -198,7 +207,9 @@ Every command below was run after the change, on Ubuntu 26.10, Rust 1.85.0:
 - `cargo check --workspace --all-targets --features rci-bench/v2 --locked` - ok
 - `cargo clippy --workspace --all-targets --features rci-bench/v2 --locked -- -D warnings` - ok
 - `cargo test --workspace --features rci-bench/v2 --locked` - all suites pass, 0 failed
-- `python3 -m unittest discover -s scripts -p 'test_*.py'` - 57 tests OK
+- `python3 -m unittest discover -s scripts -p 'test_*.py'` - 70 tests OK
+- `cargo +nightly fuzz run {gguf,tokenizer,quant,loader}` - no crash, all targets
+  mutation-tested and shown able to fail
 - `cargo bench -p rci-bench --bench scalar --locked -- --test` - Success
 - `cargo build --workspace --release --features rci-bench/v2 --locked` - ok
 - `RUSTDOCFLAGS=-D warnings cargo doc --workspace --no-deps --locked` - ok
