@@ -41,11 +41,51 @@ AArch64. That claim is only defensible because of what the code avoids:
   than modulo.
 - **Total tie-breaking.** Ties resolve to the lowest token ID everywhere.
 
-Both API snapshot targets are rendered from the same source, so the two-target
-snapshot gate covers the signature surface. It does not by itself prove
-bit-identical floating-point results at runtime; that is what the arithmetic
-constraints above are for, and what a cross-target golden-vector run would
-confirm on real hardware.
+## Cross-target equality, measured
+
+The claim was verified by running the same source on both targets, not only
+argued from the arithmetic constraints.
+
+`crates/rci-runtime/examples/w1_vectors.rs` is a golden-vector probe. It prints
+the PCG32 stream words, `exp_neg` results as raw `f32` bit patterns (the place a
+libm substitution would betray itself), and the selected token plus surviving
+candidate count for a 6-row logits corpus crossed with 6 policies over 32 seeds
+each (1,152 selections).
+
+The probe was built for `x86_64-unknown-linux-gnu` and for
+`aarch64-unknown-linux-gnu`, the AArch64 binary executed under `qemu-aarch64`
+with `QEMU_LD_PREFIX=/usr/aarch64-linux-gnu`, and the two outputs diffed:
+
+```
+47c275114f42c23626ae92a6459760faafaccb93c0c51d3bc6dbf8c4e021f4cf  vec_x86.txt
+47c275114f42c23626ae92a6459760faafaccb93c0c51d3bc6dbf8c4e021f4cf  vec_arm.txt
+```
+
+Byte-identical. In addition, the full W1 test suites (14 sampling, 17 streaming,
+31 total) were built for AArch64 and executed under QEMU, all passing.
+
+Reproduce with:
+
+```sh
+# host dependencies: gcc-aarch64-linux-gnu, libc6-arm64-cross, qemu-aarch64
+export CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=aarch64-linux-gnu-gcc
+
+cargo run -q -p rci-runtime --example w1_vectors --locked > vec_x86.txt
+cargo build -q -p rci-runtime --example w1_vectors \
+  --target aarch64-unknown-linux-gnu --locked
+QEMU_LD_PREFIX=/usr/aarch64-linux-gnu \
+  qemu-aarch64 target/aarch64-unknown-linux-gnu/debug/examples/w1_vectors > vec_arm.txt
+diff vec_x86.txt vec_arm.txt   # must print nothing
+
+cargo test -p rci-runtime --test sampling --test streaming \
+  --target aarch64-unknown-linux-gnu --locked
+```
+
+What this establishes: the *selection arithmetic* is target-independent, which
+is the part W1 owns. What it does not establish: that a real QEMU-free AArch64
+host producing logits from real kernels agrees, since logits are an input here
+and identical logits are assumed. Kernel-level logit determinism is V2's
+separate problem.
 
 ## Statistical bound, pre-registered
 
@@ -136,10 +176,10 @@ does not trigger `3.0.0`. The workspace stays `2.0.0`.
 
 ## Known limits
 
-- **Cross-target runtime equality is argued, not measured here.** The arithmetic
-  constraints make it hold by construction, and both targets are signature-checked,
-  but this host cannot execute AArch64. A golden-vector run on real AArch64
-  hardware is still owed before the promise is called verified.
+- **Cross-target equality was measured under emulation, not on real AArch64
+  hardware.** The golden-vector comparison above used `qemu-aarch64`, which is a
+  correct instruction-set emulation but not a physical AArch64 host. Results are
+  byte-identical; a repeat on real hardware would remove the emulation caveat.
 - **The reproducibility contract covers selection, not the model.** Identical
   logits are assumed. Making two different kernels produce identical logits is
   the separate, larger problem V2's determinism work addresses.
