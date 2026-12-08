@@ -1,4 +1,10 @@
 pub mod rci_quant
+pub mod rci_quant::kquant
+pub const rci_quant::kquant::Q4_K_BLOCK_BYTES: usize
+pub const rci_quant::kquant::Q6_K_BLOCK_BYTES: usize
+pub const rci_quant::kquant::SUPER_BLOCK_ELEMENTS: usize
+pub fn rci_quant::kquant::decode_q4_k(block: &[u8], out: &mut [f32; 256])
+pub fn rci_quant::kquant::decode_q6_k(block: &[u8], out: &mut [f32; 256])
 pub enum rci_quant::QuantError
 pub rci_quant::QuantError::BlockWidth
 pub rci_quant::QuantError::BudgetExceeded

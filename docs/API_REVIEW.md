@@ -119,3 +119,46 @@ Consequences recorded here rather than decided:
 - `decode_block` continues to reject scalar-float formats; F16 and BF16 are
   per-element decoders, which is why they take `Fallback::StorageFormat` and are
   reported as `scalar.f16.gemm` rather than a gathered-block kernel.
+
+## K-quant super-block decoders (2026-12-08)
+
+Intentional baseline update, reviewed line by line. The preceding baseline is the
+one committed with F16 (`98aeb21`); only `rci-quant`'s snapshot moved, and the new
+file is byte-identical on both target triples.
+
+The reviewed diff is six additive lines:
+
+| Change | Kind |
+|---|---|
+| `pub mod rci_quant::kquant` | added public module |
+| `pub const kquant::SUPER_BLOCK_ELEMENTS: usize` | added constant |
+| `pub const kquant::Q4_K_BLOCK_BYTES: usize` | added constant |
+| `pub const kquant::Q6_K_BLOCK_BYTES: usize` | added constant |
+| `pub fn kquant::decode_q4_k(block: &[u8], out: &mut [f32; 256])` | added function |
+| `pub fn kquant::decode_q6_k(block: &[u8], out: &mut [f32; 256])` | added function |
+
+No existing signature, field, variant, trait implementation or module path was
+removed or changed.
+
+### Why this one is genuinely compatible, unlike F16
+
+This is the distinction worth keeping straight. Adding a `QuantFormat` variant
+breaks downstream exhaustive matches even with no removals; adding a *module* does
+not, because no downstream match can be exhaustive over a module namespace. So this
+entry needs a baseline update but carries no version consequence, and the version
+question stays open solely on the F16 variant.
+
+The design choice was deliberate: K-quant decoding was kept out of `QuantFormat`
+precisely so the still-unresolved F16 decision did not get compounded, and so
+loader wiring can decide its own format story later.
+
+### Contract of the new functions
+
+Both take a borrow of exactly one super-block and write exactly 256 values. They
+panic on a wrong-length slice and do not return `Result`: the length is a
+compile-time constant of the format, so a caller that cannot supply one block has
+a bug rather than a runtime condition. No allocation, no SIMD, no threads, no
+assertion about performance.
+
+The `out: &mut [f32; 256]` type is load-bearing: it makes a short output buffer
+unrepresentable instead of a checked error.

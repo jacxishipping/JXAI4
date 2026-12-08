@@ -4,6 +4,8 @@
 //! quantization.
 #![deny(unsafe_code)]
 
+pub mod kquant;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 /// Retained weight format. F16 and BF16 are floating-point formats, not block
 /// quantization, so each stores one element per two bytes with no block scale.

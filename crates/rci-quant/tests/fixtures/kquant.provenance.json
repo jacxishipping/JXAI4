@@ -1,0 +1,123 @@
+{
+  "reference": "LM Studio 2.86.0 bundled llama.cpp ggml",
+  "library": "libggml-base.so",
+  "library_sha256": "46df58ba16cd99d09631d3c25350cccf26722f48d051762088919fdf844bbb1d",
+  "block_elements": 256,
+  "method": "quantize_row_<fmt> then dequantize_row_<fmt>, both from the pinned library",
+  "files": {
+    "q4_K.ramp.blocks.bin": {
+      "bytes": 144,
+      "sha256": "5ea45a7ab5f1638af1477d8db4e57f40547220265a252839affaadcef201e8e7"
+    },
+    "q4_K.ramp.decoded.bin": {
+      "bytes": 1024,
+      "sha256": "d37030f53c52485a0065ac232da5d25564f3703e8881a4b63fedd83b04b3eac5"
+    },
+    "q6_K.ramp.blocks.bin": {
+      "bytes": 210,
+      "sha256": "ba06358652fe431e51c5c09afdbc9aabf2061677d12eed271aaa21f5cbe9d007"
+    },
+    "q6_K.ramp.decoded.bin": {
+      "bytes": 1024,
+      "sha256": "07e448c38338fff98da61f6f2889715181e487701622f855a7034fbb616fef5b"
+    },
+    "q4_K.ranged.blocks.bin": {
+      "bytes": 144,
+      "sha256": "7a64abe59eb573994823d37556a0c819977fe3dc8463abcb85848d28ce1776d3"
+    },
+    "q4_K.ranged.decoded.bin": {
+      "bytes": 1024,
+      "sha256": "dbc3875543ffaa16d3de159bd49eb698fbcda6538e1c2feab21f2d92b5740b71"
+    },
+    "q6_K.ranged.blocks.bin": {
+      "bytes": 210,
+      "sha256": "34f07d92d6c5140caac615a9685fd12ba17b6fabe60f09890e9c7974af6bb192"
+    },
+    "q6_K.ranged.decoded.bin": {
+      "bytes": 1024,
+      "sha256": "aa8061ecd66886e3b009327ba38709579d5bd854dc50a26a6df37a244209670b"
+    },
+    "q4_K.signed.blocks.bin": {
+      "bytes": 144,
+      "sha256": "e2a7797e28792927866905b4ceb2826337b443398f3ed9c301fd691ec9f94515"
+    },
+    "q4_K.signed.decoded.bin": {
+      "bytes": 1024,
+      "sha256": "18d4b982dd130425b0517ccb9141a3e47b5053f92253670920a87edd8765faa5"
+    },
+    "q6_K.signed.blocks.bin": {
+      "bytes": 210,
+      "sha256": "2f562bad72781cdfcce64d781985a4fe5089ce389162aae18bf836ed2aa83350"
+    },
+    "q6_K.signed.decoded.bin": {
+      "bytes": 1024,
+      "sha256": "dc2b0d72673675a32a20286a25bd3007b1a9d645a6c4061ec698421177e0f423"
+    },
+    "q4_K.tiny.blocks.bin": {
+      "bytes": 144,
+      "sha256": "01214ca0e08ebe3825e1213e343657a820779e2c2e2d9fd1870d82c690b58cef"
+    },
+    "q4_K.tiny.decoded.bin": {
+      "bytes": 1024,
+      "sha256": "388ea6bbb4f929bc62218d69a7f34d9e93de13ee63a3fcb2952290fa1c5540f8"
+    },
+    "q6_K.tiny.blocks.bin": {
+      "bytes": 210,
+      "sha256": "422a1f0111fbcf7f87cdc4c8693606bf8b7176c5e5fce9746b33b589fe3f4a62"
+    },
+    "q6_K.tiny.decoded.bin": {
+      "bytes": 1024,
+      "sha256": "2659fb6d4c57eab6a771942b7794b83447e737e6e21f3b98bfecb54e2237d570"
+    }
+  },
+  "blocks": [
+    {
+      "pattern": "ramp",
+      "format": "q4_K",
+      "block_bytes": 144,
+      "source_bytes": "ec788f6a3b61ec13cc724dc33f498595c551f475be0d8df4d7aa46185d3ce2f7"
+    },
+    {
+      "pattern": "ramp",
+      "format": "q6_K",
+      "block_bytes": 210,
+      "source_bytes": "ec788f6a3b61ec13cc724dc33f498595c551f475be0d8df4d7aa46185d3ce2f7"
+    },
+    {
+      "pattern": "ranged",
+      "format": "q4_K",
+      "block_bytes": 144,
+      "source_bytes": "78a8df7c7b93489f594387535da765221ae37093c38a467ce7b649cfa30869bf"
+    },
+    {
+      "pattern": "ranged",
+      "format": "q6_K",
+      "block_bytes": 210,
+      "source_bytes": "78a8df7c7b93489f594387535da765221ae37093c38a467ce7b649cfa30869bf"
+    },
+    {
+      "pattern": "signed",
+      "format": "q4_K",
+      "block_bytes": 144,
+      "source_bytes": "dd0000f2a4727dba883d05f114ed1b7e71173c76745154019929d1bd995f8450"
+    },
+    {
+      "pattern": "signed",
+      "format": "q6_K",
+      "block_bytes": 210,
+      "source_bytes": "dd0000f2a4727dba883d05f114ed1b7e71173c76745154019929d1bd995f8450"
+    },
+    {
+      "pattern": "tiny",
+      "format": "q4_K",
+      "block_bytes": 144,
+      "source_bytes": "a077d785c4fec9539795bcb61db608e291dc8d52151068b17d19f6bc3cef9636"
+    },
+    {
+      "pattern": "tiny",
+      "format": "q6_K",
+      "block_bytes": 210,
+      "source_bytes": "a077d785c4fec9539795bcb61db608e291dc8d52151068b17d19f6bc3cef9636"
+    }
+  ]
+}

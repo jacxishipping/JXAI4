@@ -6,7 +6,7 @@
   "omitted": [
     "blanket-impls"
   ],
-  "rust_source_sha256": "04193fdcb6f01496b6b1a818340ed63e6660c4651b87dc1ae12c2b96b6e4fe7d",
+  "rust_source_sha256": "4a1d4ef347ed2a9d32d3c420d95a8f3732bcb254afe6c5eddcefcba0cdc787a2",
   "records": [
     {
       "package": "rci-attention",
@@ -49,7 +49,7 @@
         "--output-format",
         "json"
       ],
-      "rustdoc_json_sha256": "141e9292cc755aaf266f680c603ee14a0b169130ae16cdde5fe25afcd435b8b9",
+      "rustdoc_json_sha256": "2af6ada49c21d1e5693e54199eefe230bd3cbd77fc9abd6426845ce161b1239a",
       "snapshot_sha256": "e942cce58352b5c550471cbe42a6616768a70f5b82f26341e728d5e323d12d46"
     },
     {
@@ -137,7 +137,7 @@
         "--output-format",
         "json"
       ],
-      "rustdoc_json_sha256": "0246ab1f5ff2620385d3517a9ba65d86d06d97806c51975947780c203d8a13ac",
+      "rustdoc_json_sha256": "5d9a9efcaebad87e694b5921f6c34056e84831d808a6045e0e25fabf8d09edf6",
       "snapshot_sha256": "979547bfbb0cb5fca339dc1901621ec51701e12b9f0080e27625f418abb8719a"
     },
     {
@@ -203,8 +203,8 @@
         "--output-format",
         "json"
       ],
-      "rustdoc_json_sha256": "1f294fbe1feacc61d49484af7f99e2d913e72079facc627d411a01cbad49929a",
-      "snapshot_sha256": "bed730ba7130ef044fabfda79fb1a469051c9798a94090dedbf7e4fe621a2bb0"
+      "rustdoc_json_sha256": "dedd420bc0cf1c2ad501e0c27ed9bba22197be170d5861b1263e1e5580df8388",
+      "snapshot_sha256": "de379ce35d62185111cd9c2ef6f60a0ba227fd68437c1c37d6592edc362203cb"
     },
     {
       "package": "rci-runtime",
@@ -225,7 +225,7 @@
         "--output-format",
         "json"
       ],
-      "rustdoc_json_sha256": "1b5616375ecc3bd70d54e93f9d543efdda30f4dee32b56fcf644ddc1c534d5be",
+      "rustdoc_json_sha256": "f5a70abce76b0172e5b022c69184a1e6c7405a484a171dbf06a83aa62d7eec87",
       "snapshot_sha256": "bcf51c21df86f413abeeb67ce1b21f801943ebc291a4e11446fa2280f9597be2"
     },
     {
@@ -335,7 +335,7 @@
         "--output-format",
         "json"
       ],
-      "rustdoc_json_sha256": "a6da02f0d5ef50411b80f402b5dfe319716718062270cde057148621be16eae7",
+      "rustdoc_json_sha256": "4004f09b43b68f09327ad3646bd4b4a8bec841346a5cf188c43ed8e6fca1198e",
       "snapshot_sha256": "e942cce58352b5c550471cbe42a6616768a70f5b82f26341e728d5e323d12d46"
     },
     {
@@ -423,7 +423,7 @@
         "--output-format",
         "json"
       ],
-      "rustdoc_json_sha256": "4b9becb4f5fadfc7e0c6ad602239fc49ee620b09d2b775208722aa7ff25b204e",
+      "rustdoc_json_sha256": "7d9a7c59140d2536739917806ef4236c620a01338d2af36a82f4ab7c2b7a143b",
       "snapshot_sha256": "979547bfbb0cb5fca339dc1901621ec51701e12b9f0080e27625f418abb8719a"
     },
     {
@@ -489,8 +489,8 @@
         "--output-format",
         "json"
       ],
-      "rustdoc_json_sha256": "1ea006af9bc0e07b8c4d758eb693bdee0659cc4e8245e799867d3ae697bbc8a0",
-      "snapshot_sha256": "bed730ba7130ef044fabfda79fb1a469051c9798a94090dedbf7e4fe621a2bb0"
+      "rustdoc_json_sha256": "7ec5dece15259eb9f7ff62acc664ef55850465f501b4cad13cedbc08ee2c7397",
+      "snapshot_sha256": "de379ce35d62185111cd9c2ef6f60a0ba227fd68437c1c37d6592edc362203cb"
     },
     {
       "package": "rci-runtime",
@@ -511,7 +511,7 @@
         "--output-format",
         "json"
       ],
-      "rustdoc_json_sha256": "9328f233daa83e63b61dad1b33cbea887e89a03ec4773a9be0c216f140ccf58e",
+      "rustdoc_json_sha256": "fecb99705a0bce218de10b46530605b02f36c9c43be466d59cdcec07dab593d3",
       "snapshot_sha256": "bcf51c21df86f413abeeb67ce1b21f801943ebc291a4e11446fa2280f9597be2"
     },
     {
