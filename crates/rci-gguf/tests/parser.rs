@@ -173,12 +173,43 @@ fn unsupported_versions_magic_and_types_fail_explicitly() {
         );
     }
     assert!(parse(b"FUGG\x03\0\0\0").is_err());
-    for type_id in [3, 9, 31, u32::MAX] {
+    // 12 and 14 are Q4_K/Q6_K and are supported since P0-6; the remaining
+    // unimplemented K types (e.g. 13 Q5_K, 15 Q8_K) must still be refused, so a
+    // model carrying them fails cleanly rather than being partially decoded.
+    for type_id in [3, 9, 13, 15, 31, u32::MAX] {
         let mut out = header(3, 1, 0);
         tensor(&mut out, "quant", &[32], type_id, 0);
         assert!(
             matches!(parse(&out), Err(GgufError::UnsupportedTensorType { type_id: id, .. }) if id == type_id)
         );
+    }
+}
+
+/// A K tensor parsed before P0-6's decode support existed was rejected; it is now
+/// accepted with the correct block geometry. Both halves matter: accepting the
+/// type but miscomputing its row length would hand the decoder a truncated block.
+#[test]
+fn k_quant_tensor_types_report_super_block_geometry() {
+    for (type_id, block_bytes, block_elements) in [(12u32, 144u64, 256u64), (14, 210, 256)] {
+        // One row of exactly one super-block, with its payload present.
+        let mut out = header(3, 1, 0);
+        tensor(&mut out, "quant", &[256], type_id, 0);
+        pad(&mut out, 32);
+        out.resize(out.len() + block_bytes as usize, 0);
+        let info = parse(&out).expect("K tensor should parse");
+        let parsed = info.tensors.first().expect("one tensor");
+        assert_eq!(parsed.tensor_type.block_bytes(), block_bytes, "type {type_id}");
+        assert_eq!(
+            parsed.tensor_type.block_elements(),
+            block_elements,
+            "type {type_id}"
+        );
+        assert_eq!(parsed.byte_len, block_bytes, "type {type_id} byte length");
+
+        // A row that is not a whole number of super-blocks must be refused.
+        let mut bad = header(3, 1, 0);
+        tensor(&mut bad, "quant", &[128], type_id, 0);
+        assert!(parse(&bad).is_err(), "type {type_id} accepted a partial block");
     }
 }
 

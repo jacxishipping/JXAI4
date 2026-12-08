@@ -109,7 +109,10 @@ pub enum MetadataValue {
 
 /// Extensible: annotated `#[non_exhaustive]` because quantization/tensor formats grow as new encodings are added.
 /// See `docs/API_POLICY.md` enum-extensibility rule.
+/// K-quant variants keep ggml's own spelling (`Q4_K`), matching the GGUF type
+/// names a model actually carries and the paired `QuantFormat`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[allow(non_camel_case_types)]
 #[non_exhaustive]
 pub enum TensorType {
     F32,
@@ -117,6 +120,8 @@ pub enum TensorType {
     BF16,
     Q4_0,
     Q8_0,
+    Q4_K,
+    Q6_K,
     I8,
     I16,
     I32,
@@ -131,12 +136,16 @@ impl TensorType {
             Self::F16 | Self::BF16 | Self::I16 => Some(2),
             Self::F32 | Self::I32 => Some(4),
             Self::F64 | Self::I64 => Some(8),
-            Self::Q4_0 | Self::Q8_0 => None,
+            Self::Q4_0 | Self::Q8_0 | Self::Q4_K | Self::Q6_K => None,
         }
     }
     pub fn block_elements(self) -> u64 {
         match self {
             Self::Q4_0 | Self::Q8_0 => 32,
+            // A K super-block carries 256 elements, not 32. Leaving this to the
+            // `_ => 1` fallback would size the row from the element count and
+            // hand the decoder a truncated block.
+            Self::Q4_K | Self::Q6_K => 256,
             _ => 1,
         }
     }
@@ -144,6 +153,8 @@ impl TensorType {
         match self {
             Self::Q4_0 => 18,
             Self::Q8_0 => 34,
+            Self::Q4_K => 144,
+            Self::Q6_K => 210,
             _ => self.element_bytes().expect("unpacked scalar width"),
         }
     }

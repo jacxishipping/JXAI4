@@ -237,6 +237,8 @@ pub(crate) fn parse<R: Read + Seek>(reader: &mut R, limits: &ParseLimits) -> Res
             1 => TensorType::F16,
             2 => TensorType::Q4_0,
             8 => TensorType::Q8_0,
+            12 => TensorType::Q4_K,
+            14 => TensorType::Q6_K,
             24 => TensorType::I8,
             25 => TensorType::I16,
             26 => TensorType::I32,

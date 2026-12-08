@@ -8,15 +8,20 @@ pub mod kquant;
 
 /// Extensible: annotated `#[non_exhaustive]` because quantization/tensor formats grow as new encodings are added.
 /// See `docs/API_POLICY.md` enum-extensibility rule.
+/// K-quant variants keep ggml's own spelling (`Q4_K`), matching the GGUF
+/// type names a model actually carries and the paired `QuantFormat`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 /// Retained weight format. F16 and BF16 are floating-point formats, not block
 /// quantization, so each stores one element per two bytes with no block scale.
+#[allow(non_camel_case_types)]
 #[non_exhaustive]
 pub enum QuantFormat {
     Q4_0,
     Q8_0,
     F16,
     BF16,
+    Q4_K,
+    Q6_K,
 }
 impl QuantFormat {
     pub const fn gguf_type_id(self) -> u32 {
@@ -25,12 +30,15 @@ impl QuantFormat {
             Self::Q8_0 => 8,
             Self::F16 => 1,
             Self::BF16 => 30,
+            Self::Q4_K => 12,
+            Self::Q6_K => 14,
         }
     }
     pub const fn block_elements(self) -> usize {
         match self {
             Self::F16 | Self::BF16 => 1,
             Self::Q4_0 | Self::Q8_0 => 32,
+            Self::Q4_K | Self::Q6_K => kquant::SUPER_BLOCK_ELEMENTS,
         }
     }
     pub const fn block_bytes(self) -> usize {
@@ -38,6 +46,8 @@ impl QuantFormat {
             Self::Q4_0 => 18,
             Self::Q8_0 => 34,
             Self::F16 | Self::BF16 => 2,
+            Self::Q4_K => kquant::Q4_K_BLOCK_BYTES,
+            Self::Q6_K => kquant::Q6_K_BLOCK_BYTES,
         }
     }
     pub fn from_gguf_type_id(id: u32) -> Result<Self, QuantError> {
@@ -46,6 +56,8 @@ impl QuantFormat {
             2 => Ok(Self::Q4_0),
             8 => Ok(Self::Q8_0),
             30 => Ok(Self::BF16),
+            12 => Ok(Self::Q4_K),
+            14 => Ok(Self::Q6_K),
             _ => Err(QuantError::UnsupportedType(id)),
         }
     }
@@ -61,6 +73,8 @@ impl QuantFormat {
             Self::Q8_0 => "q8_0",
             Self::F16 => "f16",
             Self::BF16 => "bf16",
+            Self::Q4_K => "q4_k",
+            Self::Q6_K => "q6_k",
         }
     }
     /// Every row must contain complete blocks; no ceil or padded reinterpretation.
@@ -158,9 +172,29 @@ fn half(bits: u16) -> f32 {
 fn scale(block: &[u8]) -> f32 {
     half(u16::from_le_bytes([block[0], block[1]]))
 }
+/// The FP16 super-scale of a block, at the format's own offset.
+///
+/// K super-blocks do not share Q4_0's layout: Q6_K stores `d` last, at
+/// `[208..210)`, and Q4_K keeps `dmin` immediately after `d`. Reading
+/// `scale()`'s fixed `[0..2)` would silently pick up Q6_K's low codes instead of
+/// a scale, so the offset is derived from the format rather than assumed.
+fn scale_of(format: QuantFormat, block: &[u8]) -> f32 {
+    match format {
+        QuantFormat::Q6_K => half(u16::from_le_bytes([
+            block[kquant::SUPER_BLOCK_ELEMENTS - 48],
+            block[kquant::SUPER_BLOCK_ELEMENTS - 47],
+        ])),
+        QuantFormat::F16 | QuantFormat::BF16 | QuantFormat::Q4_0 | QuantFormat::Q8_0
+        | QuantFormat::Q4_K => half(u16::from_le_bytes([block[0], block[1]])),
+    }
+}
 /// Decode one block of a block-quantized format. Scalar-float formats do not use
 /// this path; they decode per element via `scalar_float`.
-fn decode(format: QuantFormat, block: &[u8], out: &mut [f32; 32]) {
+///
+/// `out` must be exactly `format.block_elements()` long. The width is a runtime
+/// value, not a fixed 32, because a K super-block decodes 256 elements.
+fn decode(format: QuantFormat, block: &[u8], out: &mut [f32]) {
+    debug_assert_eq!(out.len(), format.block_elements(), "decode width");
     match format {
         QuantFormat::F16 | QuantFormat::BF16 => {
             unreachable!("scalar-float formats decode per element, not per block")
@@ -177,6 +211,16 @@ fn decode(format: QuantFormat, block: &[u8], out: &mut [f32; 32]) {
             for j in 0..32 {
                 out[j] = f32::from(i8::from_ne_bytes([block[2 + j]])) * d;
             }
+        }
+        QuantFormat::Q4_K => {
+            let mut values = [0.; kquant::SUPER_BLOCK_ELEMENTS];
+            kquant::decode_q4_k(block, &mut values);
+            out.copy_from_slice(&values);
+        }
+        QuantFormat::Q6_K => {
+            let mut values = [0.; kquant::SUPER_BLOCK_ELEMENTS];
+            kquant::decode_q6_k(block, &mut values);
+            out.copy_from_slice(&values);
         }
     }
 }
@@ -269,7 +313,7 @@ impl<'a> QuantMatrix<'a> {
                 if !scalar_float(format, block).is_finite() {
                     return Err(QuantError::NonFiniteWeight { element: index });
                 }
-            } else if !scale(block).is_finite() {
+            } else if !scale_of(format, block).is_finite() {
                 return Err(QuantError::NonFiniteScale { block: index });
             }
         }
@@ -293,13 +337,24 @@ impl<'a> QuantMatrix<'a> {
     pub fn bytes(&self) -> &'a [u8] {
         self.data
     }
+    /// Decode one block into `output`.
+    ///
+    /// The block's element count is format-derived (`32` for Q4_0/Q8_0, `256`
+    /// for K super-blocks), so a caller cannot size a stack buffer once and use
+    /// it for every format. `output.len()` must equal the format's block width
+    /// exactly; a mismatched buffer is rejected rather than partially written.
     pub fn decode_block(
         &self,
         row: usize,
         block: usize,
-        output: &mut [f32; 32],
+        output: &mut [f32],
     ) -> Result<(), QuantError> {
-        if row >= self.rows || self.format.is_scalar_float() || block >= self.columns / 32 {
+        let width = self.format.block_elements();
+        if row >= self.rows
+            || self.format.is_scalar_float()
+            || block >= self.columns / width
+            || output.len() != width
+        {
             return Err(QuantError::Index);
         }
         let start = row * self.row_bytes + block * self.format.block_bytes();
@@ -332,13 +387,12 @@ impl<'a> QuantMatrix<'a> {
             }
             return Ok(());
         }
+        let width = self.format.block_elements();
         for (block, output) in data
             .chunks_exact(self.format.block_bytes())
-            .zip(out.chunks_exact_mut(32))
+            .zip(out.chunks_exact_mut(width))
         {
-            let mut values = [0.; 32];
-            decode(self.format, block, &mut values);
-            output.copy_from_slice(&values);
+            decode(self.format, block, output);
         }
         Ok(())
     }

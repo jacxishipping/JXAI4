@@ -513,11 +513,17 @@ pub(crate) fn load_arch<R: Read + Seek>(
                 && m.shape.len() == 2
                 && matches!(
                     tensor.tensor_type,
-                    TensorType::Q4_0 | TensorType::Q8_0 | TensorType::F16 | TensorType::BF16
+                    TensorType::Q4_0
+                        | TensorType::Q8_0
+                        | TensorType::F16
+                        | TensorType::BF16
+                        | TensorType::Q4_K
+                        | TensorType::Q6_K
                 ))
         {
             return Err(LlamaLoadError::Unsupported(format!(
-                "{}: {:?}; expected F32, or Q4_0/Q8_0/F16/BF16 for matrices in dense loader",
+                "{}: {:?}; expected F32, or a supported block format for matrices \
+                 in the dense loader",
                 m.name, tensor.tensor_type
             )));
         }
@@ -547,7 +553,17 @@ pub(crate) fn load_arch<R: Read + Seek>(
                 TensorType::Q8_0 => QuantFormat::Q8_0,
                 TensorType::F16 => QuantFormat::F16,
                 TensorType::BF16 => QuantFormat::BF16,
-                _ => unreachable!("types checked in preflight"),
+                TensorType::Q4_K => QuantFormat::Q4_K,
+                TensorType::Q6_K => QuantFormat::Q6_K,
+                // Preflight rejects everything else, but this value comes from
+                // parsed file bytes, so a mismatch between the two checks must
+                // surface as a typed error rather than a panic on user input.
+                other => {
+                    return Err(LlamaLoadError::Unsupported(format!(
+                        "{}: {:?}; no quantized mapping",
+                        m.name, other
+                    )))
+                }
             };
             let len =
                 usize::try_from(tensor.byte_len).map_err(|_| LlamaLoadError::BudgetExceeded)?;
