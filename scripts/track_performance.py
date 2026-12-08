@@ -21,6 +21,11 @@ SHAPES = ((1, 64, 64), (3, 64, 16), (4, 64, 16), (4, 64, 64),
           (31, 65, 33), (64, 128, 64), (64, 512, 512))
 ROUNDS = 4
 THRESHOLD = 0.05
+# Below this the 50-sample median stops resolving a percentage at all: the
+# floor is the clock/scheduler quantum, not kernel work. Measured on a shared
+# 4-physical-core host, sub-millisecond shapes moved 0-38% run to run while the
+# real workload shapes (>=0.7 ms) stayed within 3-19%.
+RELATIVE_GATE_FLOOR_NS = 100_000
 
 
 def require(condition, message):
@@ -128,8 +133,13 @@ def compare(baseline, candidate):
                 median = statistics.median(values)
                 mads.append(statistics.median(abs(x - median) for x in values) / median)
             noisy = max(spreads + mads) > THRESHOLD
+            # A percentage gate cannot resolve shapes whose whole measurement is
+            # near the clock quantum; report them without a verdict either way.
+            below_floor = statistics.median(a) < RELATIVE_GATE_FLOOR_NS
             if noisy:
                 status = "inconclusive_noise"
+            elif below_floor:
+                status = "below_relative_gate_floor"
             elif ratio > 1 + THRESHOLD:
                 status = "investigate_regression" if min(paired) > 1 + THRESHOLD else "inconclusive_rounds"
             else:
@@ -142,8 +152,11 @@ def compare(baseline, candidate):
                                 baseline_kernel=rows[0]["selection"]["selected"]["id"],
                                 candidate_kernel=rows[ROUNDS]["selection"]["selected"]["id"]))
     statuses = {r["status"] for r in results}
+    # "no_regression_observed" is a positive claim about every case, so a case
+    # the gate cannot resolve must downgrade the run rather than disappear.
     status = ("investigate_regression" if "investigate_regression" in statuses else
               "inconclusive" if any(s.startswith("inconclusive") for s in statuses) else
+              "inconclusive_below_floor" if "below_relative_gate_floor" in statuses else
               "no_regression_observed")
     return dict(schema_version=1, status=status, threshold_fraction=THRESHOLD,
                 comparable_identity=reference, baseline_build=baseline[0]["build"],

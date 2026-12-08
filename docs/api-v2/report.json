@@ -28,7 +28,7 @@
         "json"
       ],
       "rustdoc_json_sha256": "f748bf14c6b1d7c54fe8f65763a524b1c1f6f5d6ddb07e7ac552c7a17db8d04e",
-      "snapshot_sha256": "dc9ad16d40da1678f6592ec899f74fc54f66ec1bc7c012b7126ef1b286ab118a"
+      "snapshot_sha256": "836301d043ea0e75b98edd5fefa40a993637c59cb7d4bd544a10c70127491096"
     },
     {
       "package": "rci-bench",
@@ -314,7 +314,7 @@
         "json"
       ],
       "rustdoc_json_sha256": "aa1e9788d148dd8078fef455f61b192409dedfea4f02a8a2699df276091fdbb4",
-      "snapshot_sha256": "dc9ad16d40da1678f6592ec899f74fc54f66ec1bc7c012b7126ef1b286ab118a"
+      "snapshot_sha256": "836301d043ea0e75b98edd5fefa40a993637c59cb7d4bd544a10c70127491096"
     },
     {
       "package": "rci-bench",
