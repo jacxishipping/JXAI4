@@ -78,10 +78,30 @@ if [ "$undoc" = "0" ]; then
 else
   bad "$undoc non_exhaustive enum(s) lack an Extensible: rationale"
 fi
-# Any added variant line (a capitalized ident at variant position) is a red flag.
-variants=$(git diff crates/ | grep -E "^\+" | grep -vE "^\+\+\+" \
-  | grep -E "^\+[[:space:]]+[A-Z][A-Za-z0-9_]*(\(|\{)?[,({]?[[:space:]]*$" | grep -v non_exhaustive | wc -l)
-[ "$variants" = "0" ] && ok "no enum variants added" || bad "$variants suspicious added variant line(s)"
+# Enumerated additions are allowed when an owner-approved task names them. The
+# list is explicit on purpose: a variant appearing without being added here is
+# exactly the accidental public-API change this check exists to catch.
+ALLOWED_ADDED_VARIANTS="Q4_K Q6_K"
+added_lines=$(git diff crates/ | grep -E "^\+" | grep -vE "^\+\+\+" \
+  | grep -E "^\+[[:space:]]+[A-Z][A-Za-z0-9_]*(\(|\{)?[,(\{]?[[:space:]]*$" | grep -v non_exhaustive)
+unexpected=0
+while IFS= read -r line; do
+  [ -z "$line" ] && continue
+  name=$(printf '%s' "$line" | sed -E 's/^\+[[:space:]]+([A-Z][A-Za-z0-9_]*).*/\1/')
+  allowed=0
+  for ok_name in $ALLOWED_ADDED_VARIANTS; do
+    [ "$name" = "$ok_name" ] && allowed=1
+  done
+  if [ "$allowed" -eq 0 ]; then
+    unexpected=$((unexpected + 1))
+    echo "   unexpected added variant: $name" >&2
+  fi
+done <<EOF
+$added_lines
+EOF
+[ "$unexpected" = "0" ] \
+  && ok "only approved variants added ($ALLOWED_ADDED_VARIANTS)" \
+  || bad "$unexpected unapproved added variant line(s)"
 removed=$(git diff crates/ | grep -E "^-[[:space:]]+[A-Z][A-Za-z0-9_]*(\(|\{)?[,({]?[[:space:]]*$" | wc -l)
 [ "$removed" = "0" ] && ok "no enum variants removed" || bad "$removed suspicious removed variant line(s)"
 
@@ -92,8 +112,21 @@ c=$("$PY" scripts/audit_public_enums.py --json | sha256sum | cut -d' ' -f1)
 [ "$a" = "$b" ] && [ "$b" = "$c" ] && ok "three runs identical (${a:0:12})" || bad "analyzer output not reproducible"
 
 echo "== 5. policy matches implementation =="
-grep -q "29 classified extensible, 37 closed" docs/API_POLICY.md \
-  && ok "policy states 29/37" || bad "policy inventory line missing/stale"
+# Assert the invariant the policy must keep true, not a fixed sentence: the
+# annotated count and the closed count, which no later task may change silently.
+policy=$("$PY" -c "
+import re, pathlib
+text = pathlib.Path('docs/API_POLICY.md').read_text()
+m = re.search(r'Current inventory:\s*(\d+) public enums,\s*(\d+) classified extensible,\s*(\d+) closed', text)
+if not m:
+    print('MISSING'); raise SystemExit
+live, ext, closed = map(int, m.groups())
+# The 29/37 split from P0-3 must survive; the live total may grow with
+# classified additions from later tasks.
+print('OK' if (ext, closed) == (29, 37) else f'MISMATCH {ext}/{closed}')
+")
+[ "$policy" = "OK" ] && ok "policy states the 29/37 split (live total may grow)" \
+  || bad "policy inventory line missing/stale ($policy)"
 grep -q "all 27 error enums remain exhaustive" docs/API_POLICY.md \
   && ok "policy records the error-enum decision" || bad "error-enum decision not recorded"
 grep -q "3.0.0" CHANGELOG.md && ok "changelog documents 3.0.0" || bad "changelog lacks 3.0.0"
