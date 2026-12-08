@@ -57,6 +57,50 @@ def compare(expected, actual):
         raise ValueError(f"Public API review required: {changed or ['empty baseline']}")
 
 
+def compare_report(expected, actual):
+    """Fail when the recorded provenance no longer matches what was produced.
+
+    Signature comparison alone is not enough, and the gap was demonstrated rather
+    than assumed: with `rust_source_sha256` replaced by all zeros, `--check`
+    previously exited 0, because only `*.txt` files were compared and `report.json`
+    was written and then ignored. A stale or hand-edited fingerprint would
+    therefore survive review silently, defeating the point of recording one.
+
+    `report.json` is byte-reproducible for unchanged sources, so this is a strict
+    comparison rather than a subset check.
+    """
+    former_path, current_path = expected / "report.json", actual / "report.json"
+    missing = [str(path.name) for path in (former_path, current_path)
+               if not path.is_file()]
+    if missing:
+        # A baseline without a report is not a compatible baseline: it records no
+        # provenance at all, so it must be rejected as a review failure rather
+        # than surfacing as a missing-file error.
+        raise ValueError(
+            "API report provenance missing: report.json absent. "
+            "Regenerate the baseline deliberately and record the reason in docs/API_REVIEW.md."
+        )
+    old = former_path.read_bytes()
+    new = current_path.read_bytes()
+    if old == new:
+        return
+    # Report the specific provenance fields that drifted, because "report.json
+    # differs" is not actionable on its own.
+    former, current = json.loads(old), json.loads(new)
+    fields = ["rust_source_sha256", "toolchain", "renderer", "compiler", "omitted",
+              "schema_version", "scope"]
+    changed = sorted(field for field in fields
+                     if former.get(field) != current.get(field))
+    records_changed = former.get("records") != current.get("records")
+    if records_changed:
+        changed.append("records")
+    raise ValueError(
+        "API report provenance changed: "
+        f"{changed or ['report.json differs outside known fields']}. "
+        "Regenerate the baseline deliberately and record the reason in docs/API_REVIEW.md."
+    )
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--renderer", type=Path, required=True)
@@ -121,6 +165,7 @@ def main():
     (out / "report.json").write_text(json.dumps(report, indent=2) + "\n")
     if args.check:
         compare(args.check, out)
+        compare_report(args.check, out)
         compare_identities(json.loads((args.check / "checkpoint-identities.json").read_text()),
                            identities)
 
