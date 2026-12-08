@@ -42,6 +42,20 @@ the same enum and must not be kept identical.
 Behavioural compatibility is preserved; source compatibility is not. See
 `docs/API_POLICY.md` for the migration rule.
 
+### Added: Q4_K and Q6_K K-quant decoding
+
+`rci_quant::QuantFormat` accepts `Q4_K` (GGUF type 12, 144 bytes per 256
+elements) and `Q6_K` (type 14, 210 per 256), and `rci_gguf::TensorType` accepts
+both. Decoding is bit-identical to the pinned ggml library across the recorded
+fixtures, and is reachable through the public `QuantMatrix` API.
+
+This is an additive behaviour change: a checkpoint carrying these types used to
+be rejected and now loads. Q4_0/Q8_0 paths are unchanged. The block buffer width
+is now format-derived (`block_elements()`, 256 for K super-blocks), so
+`QuantMatrix::decode_block` takes `&mut [f32]` instead of `&mut [f32; 32]` and
+rejects a mismatched buffer. `Q5_K`, `Q8_K` and the other unimplemented K types
+remain explicitly unsupported rather than partially decoded.
+
 ## 2.0.0 — Unreleased
 
 - Guarded Q4_0/Q8_0 tiled GEMM dispatch reuses the existing AVX2/NEON packed

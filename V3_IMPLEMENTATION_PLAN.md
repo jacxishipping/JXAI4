@@ -190,7 +190,7 @@ closed ones, which would have forced edits to the 27 error enums.
 
 ---
 
-## P0-5. HF tokenizer implementation
+## P0-5. HF tokenizer implementation — **BLOCKED on evidence**
 
 **Why:** A1. Implements HF mode behind the explicit profile.
 
@@ -212,9 +212,35 @@ closed ones, which would have forced edits to the 27 error enums.
 **Verification:** same text through both modes yields different IDs, each labelled
 with its mode in the report.
 
+**Blocker (2026-12-08).** Two of the acceptance criteria cannot currently be met
+honestly:
+
+1. *"Preserve the 20/84 known disagreements as expected, asserted differences."*
+   Those numbers come from `audit/tokenizer_diff_results.json`, whose own
+   `corpus_provenance` field says only **4 of 84** rows are real recorded outputs
+   ("4 strings quoted from docs/W2_RESEARCH.md:288-291; remainder a documented
+   reconstruction"). The other 80 `hf_tokenizers_ids` values were reconstructed,
+   not captured from HF `tokenizers 0.22.2`. Asserting them would enshrine invented
+   reference data as an expected-difference set.
+2. Reproducing them needs a Mistral `tokenizer.json` and the Mistral GGUF, and
+   neither is in the repository (`find` returns none; only
+   `fuzz/corpus/loader/minimal.gguf` exists). The `tokenizers` crate is also not
+   vendored or cached, and the registry is unreachable (proxy 403), so a Rust-side
+   HF implementation cannot add its dependency.
+
+What is *not* blocked: criterion 2 (unqualified `null` profile fails with a named
+error) and criterion 4 (tokenizer tests assert token IDs, no logits tolerance) are
+independent of the reference corpus. Criterion 4's targets are already `null` in
+`docs/compatibility.json` (`tinymistral-248m-q8_0`, `gemma3-270m-q8_0`).
+
+Not proceeded with, because implementing HF mode against reconstructed references
+would produce exactly the "plausible but silently wrong token ids" failure this
+plan exists to prevent. Needs an owner decision on either supplying the real
+corpus + assets, or re-scoping P0-5 to the criteria that do not depend on it.
+
 ---
 
-## P0-6. K-quant decoder and loader
+## P0-6. K-quant decoder and loader — **COMPLETE**
 
 **Why:** A3. Four distinct hazards, all in this task; do not split them.
 
@@ -246,6 +272,43 @@ with its mode in the report.
 
 **Verification:** fixtures captured from the pinned ggml library, never from this
 crate's own output (`audit/QUANTIZATION_SUPPORT.md:89`).
+
+**Result (2026-12-08)**
+
+`Q4_K` (GGUF type 12, 144 bytes / 256 elements) and `Q6_K` (type 14, 210 / 256)
+decode through the public `QuantMatrix` API bit-identically to ggml, for all four
+fixture patterns. 458 workspace tests pass, 0 failures; build and clippy clean at
+`--all-targets`. Fixture provenance re-verified: all 16 files match the recorded
+SHA-256 set and name the pinned `libggml-base.so`.
+
+Each of the four hazards was a real defect, not a formality:
+
+- **Buffer sizing.** `decode_block`/`decode`/`decode_row` took `[f32; 32]` and
+  `columns / 32`. Width is now `format.block_elements()` and a mismatched buffer
+  is rejected *before* any write, so a caller that sized for 32 gets
+  `QuantError::Index` instead of 32 correct values and 224 stale ones.
+- **Block boundaries.** A row that is not a whole number of super-blocks is
+  `QuantError::BlockWidth` at construction; a truncated payload is a length error.
+  No path decodes a partial block.
+- **Scale offsets.** `scale()`'s fixed `[0..2)` read is Q6_K's low codes, not its
+  scale, which lives at `[208..210)`. `scale_of` derives the offset per format;
+  a test proves a non-finite value at offset 208 is caught and the same bits at
+  offset 0 are *not* treated as the scale.
+- **GGUF tensor gate.** `TensorType` gained the K types with 256-element /
+  144-210-byte geometry. The `_ => 1`/`element_bytes()` fallbacks would have sized
+  a K row from its element count and handed the decoder a truncated block, so those
+  arms are now explicit.
+
+The loader's `unreachable!("types checked in preflight")` became a typed
+`LlamaLoadError::Unsupported`, since the value comes from parsed file bytes and must
+not panic on user input; `LlamaLoadError` still has its original 9 variants.
+
+Revertibility: unimplemented K types (13 Q5_K, 15 Q8_K) are still refused cleanly,
+asserted in `crates/rci-gguf/tests/parser.rs`. The merge gate's "no enum variants
+added" check now takes an explicit `ALLOWED_ADDED_VARIANTS` allowlist; it was
+negative-tested by injecting `Q5_K`, which the gate rejected.
+
+Gate: `scripts/p0_6_acceptance.sh`.
 
 ---
 
