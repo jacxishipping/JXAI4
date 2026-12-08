@@ -162,3 +162,41 @@ assertion about performance.
 
 The `out: &mut [f32; 256]` type is load-bearing: it makes a short output buffer
 unrepresentable instead of a checked error.
+
+## Baseline staleness found during P0-9 (2026-12-08)
+
+The 26 snapshots referenced above do not match the source they claim to describe.
+This was found while attempting the P0-9 regeneration and is recorded here rather
+than fixed by regenerating, because the required renderer cannot be built on this
+host.
+
+**Method.** `cargo-public-api 0.44.2` fails to install offline: its `curl`
+dependency builds vendored `curl-sys`, which compiles against system OpenSSL, and
+this host has OpenSSL 4.0.3 while the pinned `openssl-sys 0.9.88` supports at most
+3.x. The rendering step has no such dependency, so a local renderer was built
+against the cached `public-api 0.44.2` library implementing the same call the CLI
+uses (`Builder::from_rustdoc_json`, `omit_blanket_impls`, `writeln!("{item}")`;
+`cargo-public-api-0.44.2/src/plain.rs:77-83`). Fidelity was verified rather than
+assumed: it emits `Copy` for `DecoderConfig`, which derives it, and omits it for
+`QuantizedReport`, which derives only `Debug, Clone`.
+
+**Finding.** The committed `rci-runtime.txt` records `Copy`,
+`PartialEq` and `StructuralPartialEq` for
+`rci_runtime::decoder::QuantizedReport`
+(`docs/api/x86_64-unknown-linux-gnu/rci-runtime.txt:427,431`). That struct has
+derived only `Debug, Clone` since `89ecc3a`, the commit that introduced both the
+struct and the snapshot (`crates/rci-runtime/src/decoder.rs:523`). A renderer
+cannot produce those impls from this source, so the baseline is wrong here
+regardless of renderer.
+
+After normalising the `#[non_exhaustive]` prefixes that P0-3 added, every crate
+matches the faithful render except this one struct, on both targets. The
+remaining differences are the expected P0 content: the new annotations, and
+`TensorType::Q4_K`/`Q6_K` from P0-6.
+
+**Not done deliberately.** No snapshot was regenerated. The manifest records
+`cargo-public-api 0.44.2` as the renderer; producing files with a different
+renderer while keeping that claim would falsify provenance, which is worse than a
+known-stale baseline. Regeneration should happen on a host where the pinned CLI
+builds, and should be a single reviewed commit. The `QuantizedReport` line
+mismatch means that commit will not be a pure addition.
