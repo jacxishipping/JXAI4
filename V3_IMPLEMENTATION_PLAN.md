@@ -357,7 +357,7 @@ checkpoint covered with non-null smoke values.
 
 ---
 
-## P0-8. Regression and reproducibility
+## P0-8. Regression and reproducibility — **PARTIAL: parts 2-3 complete, part 1 blocked**
 
 **Work**
 1. Tokenizer parity across modes: assert agreement where expected, difference
@@ -393,6 +393,42 @@ checkpoint covered with non-null smoke values.
 - A corrupted cache fails the hash check and does not silently decode.
 - No test in the default `cargo test` path requires the 13 GB file.
 - Reports name the checkpoint role (`end_to_end` vs `decode_only`).
+
+**Result (2026-12-08)**
+
+Parts 2 and 3 are done; part 1 is blocked on the same reconstructed corpus as
+P0-5 and is reported as a blocker, not counted as a pass.
+
+*Caching requirements were already implemented and are now proven.*
+`scripts/prepare_checkpoint_corpus.py` pins `repository_revision` alongside the
+hash, verifies SHA-256 before use, and `download()` returns early when the file
+exists (`:33-36`), so a matching pin is never re-downloaded. Its three existing
+tests already cover reuse-without-refetch, corrupt-cache rejection that preserves
+the file, and truncation/oversize/wrong-digest rejection without publishing. The
+gate runs them explicitly rather than adding duplicates.
+
+*Checkpoint roles are now machine-checked, not prose.* `docs/validation-roles.json`
+records the three Q4_K_M checkpoints and `scripts/verify_validation_roles.py`
+re-derives each role from the code: it reads `supported_architectures()` out of
+`crates/rci-model/src/compatibility.rs` rather than restating it, and requires
+`tokenizer.ggml.model == "llama"` for an end-to-end role. So Codestral is
+`end_to_end` (llama/llama) and Dolphin (`llama`/`gpt2`) and Qwen3-4B
+(`qwen3`/`gpt2`) are `decode_only`, each with the specific reason. The verifier
+was negative-tested by promoting Dolphin to `end_to_end`: it failed on two
+independent grounds (the one-end-to-end invariant and the gpt2 tokenizer), and the
+file was reverted clean. A `decode_only` entry that claims loader validation is
+also rejected.
+
+*The 13 GB file stays out of the default path.* No Rust test references Codestral,
+Dolphin or the abliterated checkpoint, so `cargo test` remains reproducible offline.
+
+Validation levels: level 1 (synthetic blocks) and level 2 (Q4_K/Q6_K fixtures,
+bit-identical to `libggml-base.so`) run on every change in-repo. Level 3 (full
+loader, Codestral) is nightly/release-only and cannot run here: the file is not on
+this host, and `approx_size` in the role file records "13 GB" with the exact byte
+length explicitly unmeasured rather than inventing one.
+
+Gate: `scripts/p0_8_acceptance.sh` (1 documented blocker).
 
 ---
 
