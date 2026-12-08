@@ -1,0 +1,271 @@
+{
+  "schema_version": 1,
+  "provenance": {
+    "kind": "captured",
+    "generator": "huggingface/tokenizers",
+    "generator_version": "0.22.2",
+    "script": "scripts/generate_hf_tokenizer_fixture.py",
+    "tokenizer_json_file": "hf-bpe-tokenizer.json",
+    "tokenizer_json_sha256": "16d9b93db90feb019642f129b4f462810449a480dd84a583bc521d9e188359a1",
+    "scope": "Synthetic training corpus producing a BPE+Metaspace tokenizer of Mistral's shape. Validates the sidecar mechanism and HF merge semantics. NOT a claim of Mistral real-corpus parity (P0-5B).",
+    "add_special_tokens": false
+  },
+  "vocab_size": 300,
+  "merge_count": 40,
+  "cases": [
+    {
+      "text": "The quick brown fox",
+      "ids": [
+        259,
+        54,
+        262,
+        297,
+        288,
+        299,
+        80,
+        281,
+        81,
+        90
+      ],
+      "pieces": [
+        "▁",
+        "T",
+        "he",
+        "▁qu",
+        "ick",
+        "▁brow",
+        "n",
+        "▁f",
+        "o",
+        "x"
+      ]
+    },
+    {
+      "text": "hello world",
+      "ids": [
+        259,
+        262,
+        268,
+        81,
+        259,
+        89,
+        273,
+        78,
+        70
+      ],
+      "pieces": [
+        "▁",
+        "he",
+        "ll",
+        "o",
+        "▁",
+        "w",
+        "or",
+        "l",
+        "d"
+      ]
+    },
+    {
+      "text": "  hello  ",
+      "ids": [
+        259,
+        259,
+        262,
+        268,
+        81,
+        259,
+        259
+      ],
+      "pieces": [
+        "▁",
+        "▁",
+        "he",
+        "ll",
+        "o",
+        "▁",
+        "▁"
+      ]
+    },
+    {
+      "text": "antidisestablishmentarianism",
+      "ids": [
+        282,
+        86,
+        75,
+        70,
+        264,
+        280,
+        86,
+        67,
+        68,
+        78,
+        264,
+        74,
+        79,
+        286,
+        86,
+        283,
+        75,
+        67,
+        80,
+        264,
+        79
+      ],
+      "pieces": [
+        "▁an",
+        "t",
+        "i",
+        "d",
+        "is",
+        "es",
+        "t",
+        "a",
+        "b",
+        "l",
+        "is",
+        "h",
+        "m",
+        "en",
+        "t",
+        "ar",
+        "i",
+        "a",
+        "n",
+        "is",
+        "m"
+      ]
+    },
+    {
+      "text": "small merges",
+      "ids": [
+        277,
+        294,
+        260,
+        73,
+        280
+      ],
+      "pieces": [
+        "▁small",
+        "▁m",
+        "er",
+        "g",
+        "es"
+      ]
+    },
+    {
+      "text": "123 456",
+      "ids": [
+        259,
+        19,
+        20,
+        21,
+        259,
+        22,
+        23,
+        24
+      ],
+      "pieces": [
+        "▁",
+        "1",
+        "2",
+        "3",
+        "▁",
+        "4",
+        "5",
+        "6"
+      ]
+    },
+    {
+      "text": "punctuation, commas;",
+      "ids": [
+        259,
+        291,
+        80,
+        69,
+        86,
+        87,
+        278,
+        75,
+        290,
+        14,
+        270,
+        81,
+        79,
+        265,
+        85,
+        29
+      ],
+      "pieces": [
+        "▁",
+        "pu",
+        "n",
+        "c",
+        "t",
+        "u",
+        "at",
+        "i",
+        "on",
+        ",",
+        "▁c",
+        "o",
+        "m",
+        "ma",
+        "s",
+        ";"
+      ]
+    },
+    {
+      "text": "the cat sat on the mat",
+      "ids": [
+        275,
+        270,
+        278,
+        271,
+        278,
+        259,
+        290,
+        275,
+        259,
+        265,
+        86
+      ],
+      "pieces": [
+        "▁the",
+        "▁c",
+        "at",
+        "▁s",
+        "at",
+        "▁",
+        "on",
+        "▁the",
+        "▁",
+        "ma",
+        "t"
+      ]
+    },
+    {
+      "text": "",
+      "ids": [],
+      "pieces": []
+    },
+    {
+      "text": "a bb ccc",
+      "ids": [
+        263,
+        274,
+        68,
+        270,
+        69,
+        69
+      ],
+      "pieces": [
+        "▁a",
+        "▁b",
+        "b",
+        "▁c",
+        "c",
+        "c"
+      ]
+    }
+  ]
+}

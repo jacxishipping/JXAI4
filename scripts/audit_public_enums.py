@@ -65,6 +65,10 @@ CLOSED_FIXED_VOCAB = [
     # P0-4: exactly two answers to "does this profile read a sidecar asset".
     # A third would be a design change, not a new variant.
     "ProfileKind",
+    # P0-5A: same category as SpmTokenKind/BpeTokenKind. Three structural token
+    # roles (Normal, Control, Unknown) that the HF BPE engine branches on; a fourth
+    # would mean a new kind of token, not a new variant of an existing kind.
+    "HfTokenKind",
 ]
 
 # Tier 1 = this release's gates (A1/A2/A3) force these open. Tier 2 = the

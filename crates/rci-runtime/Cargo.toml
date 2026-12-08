@@ -23,6 +23,6 @@ rci-attention = { path = "../rci-attention" }
 rci-gguf = { path = "../rci-gguf" }
 rci-quant = { path = "../rci-quant" }
 rci-tokenizer = { path = "../rci-tokenizer" }
+serde_json = "1"
 
 [dev-dependencies]
-serde_json = "1"

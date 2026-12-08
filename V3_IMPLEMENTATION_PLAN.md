@@ -190,53 +190,124 @@ closed ones, which would have forced edits to the 27 error enums.
 
 ---
 
-## P0-5. HF tokenizer implementation — **BLOCKED on evidence**
+## Owner decision register (2026-12-08, final)
 
-**Why:** A1. Implements HF mode behind the explicit profile.
+| Item | Decision | Status |
+|---|---|---|
+| P1-1 | Accept | **Complete** |
+| P1-2 | Accept | **Complete** |
+| P1-3 | Accept | **Complete** |
+| P0-5A | Re-scope to mechanism + explicit fixtures | **Approved** |
+| P0-5B | Real Mistral corpus validation | **Deferred** |
+| P0-8 | Synthetic and structural tests | **Proceed** |
+| Codestral logits | Actual checkpoint required | **Blocked** |
+| P0-9 API snapshots | Compatible host | **Approved** |
+| P2 | Defer | **Out of scope** |
+| `git tag` | No publication yet | **Not authorized** |
 
-**Work**
-1. Add the HF-`tokenizers` mode to `TokenizerProfile`.
-2. Require an explicitly selected profile; error when the profile is unqualified
-   (`null`) rather than guessing.
-3. Implement HF tokenization to reproduce the recorded reference outputs.
-4. Preserve the 20/84 known disagreements as expected, asserted differences.
+## Release classification (mandatory, owner-set)
 
-**Acceptance criteria**
-- Both modes usable in one binary, no global state, no cross-contamination.
-- An unqualified (`null`) profile fails with a named error; a test asserts it.
-- The 20 disagreements are asserted explicitly, so a silent future "fix" breaks
-  the test.
-- Tokenizer tests assert token IDs only; no logits tolerance appears in them.
-- `tinymistral-248m-q8_0` and `gemma3-270m-q8_0` still report `tokenizer_profile: null`.
+Three classifications are used throughout and are **not** interchangeable:
 
-**Verification:** same text through both modes yields different IDs, each labelled
-with its mode in the report.
+| Class | Means | Test requirement |
+|---|---|---|
+| **Implemented** | The code exists and passes its applicable tests. | Unit, fixture and synthetic tests. |
+| **Validated** | Behaviour has been verified against the required **real** reference. | A run against the real assets, recorded with its observed numbers. |
+| **Deferred** | Implementation or validation is outstanding. | — |
 
-**Blocker (2026-12-08).** Two of the acceptance criteria cannot currently be met
-honestly:
+**A feature never becomes release-validated because its synthetic tests pass.**
+Synthetic and captured-fixture tests establish *Implemented*, never *Validated*.
+The same distinction governs `docs/TOLERANCE_POLICY.md`, where a tolerance is
+`Measured`, `Provisional`, or `Unvalidated`, and a provisional value is never
+relabelled measured.
+
+Current standings under this rule:
+
+| Item | Class | Why |
+|---|---|---|
+| HF sidecar mechanism (P0-5A) | **Implemented** | 18 tests pass against fixtures captured from HF `tokenizers 0.22.2`. |
+| HF/Mistral real-corpus parity (P0-5B) | **Deferred** | No Mistral `tokenizer.json` or GGUF on this host; 80/84 corpus rows are reconstructed. |
+| K-quant decoders (P0-6) | **Implemented** | Proven bit-exact against pinned `libggml-base.so` tables. |
+| Codestral end-to-end logits | **Deferred** | 13 GB checkpoint absent; tolerance left `Unvalidated`. |
+| Public API snapshots (P0-9) | **Deferred** | Local `curl-sys`/OpenSSL 4.0.3 incompatibility; regeneration needs a compatible host. Verification is not weakened to work around it. |
+
+## P0-5A. HF tokenizer sidecar — **IMPLEMENTED (not Validated)**
+
+**Why:** A1. Implements HF mode behind an explicit profile.
+
+**Owner decision 2026-12-08.** P0-5 is split. P0-5A implements the mechanism
+against explicitly identified fixtures; P0-5B validates against the real Mistral
+corpus when those assets exist. The split exists because the original task's
+acceptance criteria depended on reference data that is not in this repository, and
+implementing against reconstructed data would enshrine invented evidence.
+
+### P0-5A acceptance criteria
+
+1. **Sidecar presence never selects the tokenizer.** A valid `tokenizer.json` on
+   disk must leave a `GgufOnly` profile running its GGUF tokenizer. Enforced in
+   `crates/rci-runtime/src/tokenizer_sidecar.rs` and tested.
+2. **Explicit profile selection is mandatory.** A `null` profile fails with a
+   named error rather than defaulting to any tokenizer.
+3. **Missing assets produce deterministic errors**, not fallbacks: a declared
+   sidecar that is absent, wrong-length or wrong-digest is a named error.
+4. **Token IDs are reproducible** for the fixtures that ship with the tests.
+5. **Synthetic and real corpus tests are clearly distinguished.** Fixture files
+   record their origin, and a synthetic fixture never claims to be a corpus
+   observation.
+6. **The 4 genuine corpus rows stay identified as genuine; the other 80 are never
+   presented as observations.** `audit/tokenizer_diff_results.json` is classified
+   so no reader can mistake reconstruction for measurement.
+
+### P0-5A work
+
+- Parse HF `tokenizer.json` in Rust using `serde_json`, which is already a
+  dependency of `rci-gguf`; no new external crate is introduced.
+- Implement HF BPE with the `Metaspace` pre-tokenizer. This is **not** the
+  existing `Qwen2Bpe` (GPT-2 byte-level), nor `SentencePieceBpe` (score-greedy):
+  HF BPE merges by rank, so a separate engine is required.
+- Wire an explicit `TokenizerProfile::HfSidecar` variant. `TokenizerProfile` is
+  already `#[non_exhaustive]`, so adding a variant is not a breaking change.
+- Fixtures are generated by the real HF `tokenizers 0.22.2` library, not by this
+  crate's own output, and carry a provenance record naming the generator version.
+
+### Fixture provenance rule
+
+A fixture may be labelled `captured` only if a real reference tool produced it. A
+fixture produced by our own code, or hand-written to match an expectation, is
+labelled `synthetic` and can never be promoted to a compatibility baseline.
+Offline reproduction: HF `tokenizers 0.22.2` is available in
+`target/qualification-env/bin/python`, so a synthetic-but-really-captured fixture
+is possible for the sidecar path without the Mistral GGUF.
+
+### Not in P0-5A
+
+Real-corpus parity, the 20/84 (or 31/56) disagreement set, and any claim that HF
+and llama.cpp tokenizers agree on real text. Those are P0-5B.
+
+---
+
+## P0-5B. Real-corpus validation — **DEFERRED (BLOCKED on assets)**
+
+**Blocker, unchanged.** Two of the original criteria need assets this host does
+not have:
 
 1. *"Preserve the 20/84 known disagreements as expected, asserted differences."*
-   Those numbers come from `audit/tokenizer_diff_results.json`, whose own
-   `corpus_provenance` field says only **4 of 84** rows are real recorded outputs
+   `audit/tokenizer_diff_results.json` records only **4 of 84** rows as real
    ("4 strings quoted from docs/W2_RESEARCH.md:288-291; remainder a documented
-   reconstruction"). The other 80 `hf_tokenizers_ids` values were reconstructed,
-   not captured from HF `tokenizers 0.22.2`. Asserting them would enshrine invented
-   reference data as an expected-difference set.
-2. Reproducing them needs a Mistral `tokenizer.json` and the Mistral GGUF, and
+   reconstruction"). The other 80 `hf_tokenizers_ids` values were never captured.
+   Asserting them would enshrine reconstruction as reference data.
+2. Reproducing them needs a Mistral `tokenizer.json` **and** the Mistral GGUF;
    neither is in the repository (`find` returns none; only
-   `fuzz/corpus/loader/minimal.gguf` exists). The `tokenizers` crate is also not
-   vendored or cached, and the registry is unreachable (proxy 403), so a Rust-side
-   HF implementation cannot add its dependency.
+   `fuzz/corpus/loader/minimal.gguf` exists).
 
-What is *not* blocked: criterion 2 (unqualified `null` profile fails with a named
-error) and criterion 4 (tokenizer tests assert token IDs, no logits tolerance) are
-independent of the reference corpus. Criterion 4's targets are already `null` in
-`docs/compatibility.json` (`tinymistral-248m-q8_0`, `gemma3-270m-q8_0`).
+**Unblocks when** the real corpus plus the pinned `tokenizer.json` and GGUF are
+supplied. Then: capture real HF ids, re-derive the disagreement set, and assert it
+explicitly.
 
-Not proceeded with, because implementing HF mode against reconstructed references
-would produce exactly the "plausible but silently wrong token ids" failure this
-plan exists to prevent. Needs an owner decision on either supplying the real
-corpus + assets, or re-scoping P0-5 to the criteria that do not depend on it.
+**Explicitly not done:** the pinned `tokenizers` crate cannot be added as a
+dependency (not vendored or cached; registry unreachable, proxy 403). P0-5A
+therefore reimplements the merge semantics rather than wrapping the crate, and
+P0-5B's cross-check stays a Python-side reference.
 
 ---
 

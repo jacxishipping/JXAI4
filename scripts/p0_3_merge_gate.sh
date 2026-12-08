@@ -81,7 +81,10 @@ fi
 # Enumerated additions are allowed when an owner-approved task names them. The
 # list is explicit on purpose: a variant appearing without being added here is
 # exactly the accidental public-API change this check exists to catch.
-ALLOWED_ADDED_VARIANTS="Q4_K Q6_K"
+# Q4_K/Q6_K: P0-6 quantization formats. HfSidecar: P0-5A, an owner-approved
+# re-scope that adds an explicit HF tokenizer profile (TokenizerProfile is
+# #[non_exhaustive], so the addition is non-breaking).
+ALLOWED_ADDED_VARIANTS="Q4_K Q6_K HfSidecar"
 added_lines=$(git diff crates/ | grep -E "^\+" | grep -vE "^\+\+\+" \
   | grep -E "^\+[[:space:]]+[A-Z][A-Za-z0-9_]*(\(|\{)?[,(\{]?[[:space:]]*$" | grep -v non_exhaustive)
 unexpected=0

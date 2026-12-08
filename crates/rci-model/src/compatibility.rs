@@ -98,12 +98,21 @@ impl MatrixFormat {
 pub enum TokenizerProfile {
     LlamaSpm,
     Qwen2Bpe,
+    /// HF `tokenizers` BPE driven from a declared `tokenizer.json` sidecar.
+    ///
+    /// This profile exists so a caller can ask for HF semantics explicitly. It
+    /// carries no compatibility claim of its own: the ids it produces are only
+    /// meaningful once validated against the pinned reference (P0-5B, deferred).
+    /// Selecting it requires a declared sidecar asset; declaring one never
+    /// selects this profile.
+    HfSidecar,
 }
 impl TokenizerProfile {
     pub const fn as_str(self) -> &'static str {
         match self {
             Self::LlamaSpm => "llama_spm",
             Self::Qwen2Bpe => "qwen2_bpe",
+            Self::HfSidecar => "hf_sidecar",
         }
     }
 }

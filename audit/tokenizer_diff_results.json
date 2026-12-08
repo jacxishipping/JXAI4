@@ -28,7 +28,8 @@
         285,
         1142
       ],
-      "agree": false
+      "agree": false,
+      "provenance": "genuine"
     },
     {
       "text": "antidisestablishmentarianism",
@@ -51,7 +52,8 @@
         9459,
         1443
       ],
-      "agree": false
+      "agree": false,
+      "provenance": "genuine"
     },
     {
       "text": "  hello  ",
@@ -66,10 +68,11 @@
         28709,
         259
       ],
-      "agree": false
+      "agree": false,
+      "provenance": "genuine"
     },
     {
-      "text": "▁high",
+      "text": "\u2581high",
       "llama_cpp_ids": [
         259,
         9301
@@ -78,13 +81,15 @@
         28705,
         1486
       ],
-      "agree": false
+      "agree": false,
+      "provenance": "genuine"
     },
     {
       "text": "",
       "llama_cpp_ids": [],
       "hf_tokenizers_ids": [],
-      "agree": true
+      "agree": true,
+      "provenance": "reconstructed"
     },
     {
       "text": " ",
@@ -94,7 +99,8 @@
       "hf_tokenizers_ids": [
         259
       ],
-      "agree": true
+      "agree": true,
+      "provenance": "reconstructed"
     },
     {
       "text": "  ",
@@ -104,7 +110,8 @@
       "hf_tokenizers_ids": [
         2287
       ],
-      "agree": true
+      "agree": true,
+      "provenance": "reconstructed"
     },
     {
       "text": "\n",
@@ -116,7 +123,8 @@
         28705,
         13
       ],
-      "agree": true
+      "agree": true,
+      "provenance": "reconstructed"
     },
     {
       "text": "\t",
@@ -128,7 +136,8 @@
         28705,
         12
       ],
-      "agree": true
+      "agree": true,
+      "provenance": "reconstructed"
     },
     {
       "text": "\n\n",
@@ -142,7 +151,8 @@
         13,
         13
       ],
-      "agree": true
+      "agree": true,
+      "provenance": "reconstructed"
     },
     {
       "text": " \t\n ",
@@ -158,10 +168,11 @@
         13,
         28705
       ],
-      "agree": true
+      "agree": true,
+      "provenance": "reconstructed"
     },
     {
-      "text": " ",
+      "text": "\u00a0",
       "llama_cpp_ids": [
         28705,
         29000
@@ -170,10 +181,11 @@
         28705,
         29000
       ],
-      "agree": true
+      "agree": true,
+      "provenance": "reconstructed"
     },
     {
-      "text": " ",
+      "text": "\u2003",
       "llama_cpp_ids": [
         28705,
         229,
@@ -186,10 +198,11 @@
         131,
         134
       ],
-      "agree": true
+      "agree": true,
+      "provenance": "reconstructed"
     },
     {
-      "text": "　",
+      "text": "\u3000",
       "llama_cpp_ids": [
         28705,
         29351
@@ -198,7 +211,8 @@
         28705,
         29351
       ],
-      "agree": true
+      "agree": true,
+      "provenance": "reconstructed"
     },
     {
       "text": " hello",
@@ -211,7 +225,8 @@
         6312,
         28709
       ],
-      "agree": false
+      "agree": false,
+      "provenance": "reconstructed"
     },
     {
       "text": "hello ",
@@ -225,7 +240,8 @@
         28709,
         28705
       ],
-      "agree": true
+      "agree": true,
+      "provenance": "reconstructed"
     },
     {
       "text": " hello ",
@@ -240,7 +256,8 @@
         28709,
         28705
       ],
-      "agree": false
+      "agree": false,
+      "provenance": "reconstructed"
     },
     {
       "text": "  hello",
@@ -253,7 +270,8 @@
         6312,
         28709
       ],
-      "agree": false
+      "agree": false,
+      "provenance": "reconstructed"
     },
     {
       "text": "hello  ",
@@ -267,7 +285,8 @@
         28709,
         259
       ],
-      "agree": true
+      "agree": true,
+      "provenance": "reconstructed"
     },
     {
       "text": "a",
@@ -277,7 +296,8 @@
       "hf_tokenizers_ids": [
         264
       ],
-      "agree": true
+      "agree": true,
+      "provenance": "reconstructed"
     },
     {
       "text": " a",
@@ -289,7 +309,8 @@
         28705,
         264
       ],
-      "agree": false
+      "agree": false,
+      "provenance": "reconstructed"
     },
     {
       "text": "a ",
@@ -301,7 +322,8 @@
         264,
         28705
       ],
-      "agree": true
+      "agree": true,
+      "provenance": "reconstructed"
     },
     {
       "text": " a ",
@@ -315,10 +337,11 @@
         264,
         28705
       ],
-      "agree": false
+      "agree": false,
+      "provenance": "reconstructed"
     },
     {
-      "text": "▁f",
+      "text": "\u2581f",
       "llama_cpp_ids": [
         259,
         28722
@@ -327,10 +350,11 @@
         28705,
         285
       ],
-      "agree": false
+      "agree": false,
+      "provenance": "reconstructed"
     },
     {
-      "text": "▁fo",
+      "text": "\u2581fo",
       "llama_cpp_ids": [
         259,
         902
@@ -339,10 +363,11 @@
         28705,
         12459
       ],
-      "agree": false
+      "agree": false,
+      "provenance": "reconstructed"
     },
     {
-      "text": "▁fox",
+      "text": "\u2581fox",
       "llama_cpp_ids": [
         259,
         23312
@@ -352,7 +377,8 @@
         285,
         1142
       ],
-      "agree": false
+      "agree": false,
+      "provenance": "reconstructed"
     },
     {
       "text": "fox",
@@ -364,7 +390,8 @@
         285,
         1142
       ],
-      "agree": false
+      "agree": false,
+      "provenance": "reconstructed"
     },
     {
       "text": "f ox",
@@ -376,7 +403,8 @@
         285,
         18229
       ],
-      "agree": true
+      "agree": true,
+      "provenance": "reconstructed"
     },
     {
       "text": "f",
@@ -386,7 +414,8 @@
       "hf_tokenizers_ids": [
         285
       ],
-      "agree": true
+      "agree": true,
+      "provenance": "reconstructed"
     },
     {
       "text": "def f(x):",
@@ -404,7 +433,8 @@
         28744,
         1329
       ],
-      "agree": true
+      "agree": true,
+      "provenance": "reconstructed"
     },
     {
       "text": "fn main() {}",
@@ -420,7 +450,8 @@
         470,
         4729
       ],
-      "agree": true
+      "agree": true,
+      "provenance": "reconstructed"
     },
     {
       "text": "let x = 1;",
@@ -440,7 +471,8 @@
         28740,
         28745
       ],
-      "agree": true
+      "agree": true,
+      "provenance": "reconstructed"
     },
     {
       "text": "if (a && b) {",
@@ -462,7 +494,8 @@
         28731,
         371
       ],
-      "agree": true
+      "agree": true,
+      "provenance": "reconstructed"
     },
     {
       "text": "```rust\nfn a()\n```",
@@ -488,7 +521,8 @@
         13940,
         28832
       ],
-      "agree": true
+      "agree": true,
+      "provenance": "reconstructed"
     },
     {
       "text": "a,b",
@@ -502,7 +536,8 @@
         28725,
         28726
       ],
-      "agree": true
+      "agree": true,
+      "provenance": "reconstructed"
     },
     {
       "text": "a. b",
@@ -516,7 +551,8 @@
         28723,
         287
       ],
-      "agree": true
+      "agree": true,
+      "provenance": "reconstructed"
     },
     {
       "text": "1+1=2",
@@ -536,7 +572,8 @@
         28746,
         28750
       ],
-      "agree": true
+      "agree": true,
+      "provenance": "reconstructed"
     },
     {
       "text": "<|im_start|>",
@@ -558,7 +595,8 @@
         28766,
         28767
       ],
-      "agree": true
+      "agree": true,
+      "provenance": "reconstructed"
     },
     {
       "text": "</s>",
@@ -568,7 +606,8 @@
       "hf_tokenizers_ids": [
         2
       ],
-      "agree": true
+      "agree": true,
+      "provenance": "reconstructed"
     },
     {
       "text": "[INST]",
@@ -582,7 +621,8 @@
         16289,
         28793
       ],
-      "agree": true
+      "agree": true,
+      "provenance": "reconstructed"
     },
     {
       "text": "[/INST]",
@@ -598,7 +638,8 @@
         16289,
         28793
       ],
-      "agree": true
+      "agree": true,
+      "provenance": "reconstructed"
     },
     {
       "text": "123",
@@ -614,7 +655,8 @@
         28750,
         28770
       ],
-      "agree": true
+      "agree": true,
+      "provenance": "reconstructed"
     },
     {
       "text": "1234567890",
@@ -644,7 +686,8 @@
         28774,
         28734
       ],
-      "agree": true
+      "agree": true,
+      "provenance": "reconstructed"
     },
     {
       "text": "3.14159",
@@ -668,7 +711,8 @@
         28782,
         28774
       ],
-      "agree": true
+      "agree": true,
+      "provenance": "reconstructed"
     },
     {
       "text": "-42",
@@ -682,7 +726,8 @@
         28781,
         28750
       ],
-      "agree": true
+      "agree": true,
+      "provenance": "reconstructed"
     },
     {
       "text": "1e-9",
@@ -700,7 +745,8 @@
         28733,
         28774
       ],
-      "agree": true
+      "agree": true,
+      "provenance": "reconstructed"
     },
     {
       "text": "Hello world",
@@ -712,7 +758,8 @@
         22557,
         1526
       ],
-      "agree": true
+      "agree": true,
+      "provenance": "reconstructed"
     },
     {
       "text": "The cat sat on the mat.",
@@ -734,7 +781,8 @@
         1610,
         28723
       ],
-      "agree": true
+      "agree": true,
+      "provenance": "reconstructed"
     },
     {
       "text": "Tokenization is hard.",
@@ -754,7 +802,8 @@
         1856,
         28723
       ],
-      "agree": false
+      "agree": false,
+      "provenance": "reconstructed"
     },
     {
       "text": "Supercalifragilistic",
@@ -774,7 +823,8 @@
         309,
         3320
       ],
-      "agree": false
+      "agree": false,
+      "provenance": "reconstructed"
     },
     {
       "text": "running runners ran",
@@ -790,7 +840,8 @@
         5949,
         5591
       ],
-      "agree": false
+      "agree": false,
+      "provenance": "reconstructed"
     },
     {
       "text": "Bonjour le monde",
@@ -806,10 +857,11 @@
         462,
         15004
       ],
-      "agree": true
+      "agree": true,
+      "provenance": "reconstructed"
     },
     {
-      "text": "Grüße",
+      "text": "Gr\u00fc\u00dfe",
       "llama_cpp_ids": [
         1778,
         28837,
@@ -820,10 +872,11 @@
         28837,
         9526
       ],
-      "agree": true
+      "agree": true,
+      "provenance": "reconstructed"
     },
     {
-      "text": "こんにちは世界",
+      "text": "\u3053\u3093\u306b\u3061\u306f\u4e16\u754c",
       "llama_cpp_ids": [
         28705,
         29543,
@@ -844,10 +897,11 @@
         30050,
         29822
       ],
-      "agree": true
+      "agree": true,
+      "provenance": "reconstructed"
     },
     {
-      "text": "Привет мир",
+      "text": "\u041f\u0440\u0438\u0432\u0435\u0442 \u043c\u0438\u0440",
       "llama_cpp_ids": [
         11824,
         8496,
@@ -860,10 +914,11 @@
         6589,
         28785
       ],
-      "agree": true
+      "agree": true,
+      "provenance": "reconstructed"
     },
     {
-      "text": "مرحبا",
+      "text": "\u0645\u0631\u062d\u0628\u0627",
       "llama_cpp_ids": [
         28080,
         28947,
@@ -878,10 +933,11 @@
         28983,
         28915
       ],
-      "agree": true
+      "agree": true,
+      "provenance": "reconstructed"
     },
     {
-      "text": "नमस्ते",
+      "text": "\u0928\u092e\u0938\u094d\u0924\u0947",
       "llama_cpp_ids": [
         28705,
         29540,
@@ -900,10 +956,11 @@
         29708,
         29586
       ],
-      "agree": true
+      "agree": true,
+      "provenance": "reconstructed"
     },
     {
-      "text": "你好",
+      "text": "\u4f60\u597d",
       "llama_cpp_ids": [
         28705,
         29383,
@@ -914,10 +971,11 @@
         29383,
         29530
       ],
-      "agree": true
+      "agree": true,
+      "provenance": "reconstructed"
     },
     {
-      "text": "안녕",
+      "text": "\uc548\ub155",
       "llama_cpp_ids": [
         28705,
         30325,
@@ -932,10 +990,11 @@
         136,
         152
       ],
-      "agree": true
+      "agree": true,
+      "provenance": "reconstructed"
     },
     {
-      "text": "γεια σου",
+      "text": "\u03b3\u03b5\u03b9\u03b1 \u03c3\u03bf\u03c5",
       "llama_cpp_ids": [
         28705,
         29101,
@@ -958,10 +1017,11 @@
         28958,
         29071
       ],
-      "agree": true
+      "agree": true,
+      "provenance": "reconstructed"
     },
     {
-      "text": "😀",
+      "text": "\ud83d\ude00",
       "llama_cpp_ids": [
         28705,
         30575
@@ -970,10 +1030,11 @@
         28705,
         30575
       ],
-      "agree": true
+      "agree": true,
+      "provenance": "reconstructed"
     },
     {
-      "text": "🚀",
+      "text": "\ud83d\ude80",
       "llama_cpp_ids": [
         28705,
         30012
@@ -982,10 +1043,11 @@
         28705,
         30012
       ],
-      "agree": true
+      "agree": true,
+      "provenance": "reconstructed"
     },
     {
-      "text": "🇫🇷",
+      "text": "\ud83c\uddeb\ud83c\uddf7",
       "llama_cpp_ids": [
         28705,
         243,
@@ -1008,10 +1070,11 @@
         138,
         186
       ],
-      "agree": true
+      "agree": true,
+      "provenance": "reconstructed"
     },
     {
-      "text": "❤️",
+      "text": "\u2764\ufe0f",
       "llama_cpp_ids": [
         28705,
         29673,
@@ -1022,10 +1085,11 @@
         29673,
         29096
       ],
-      "agree": true
+      "agree": true,
+      "provenance": "reconstructed"
     },
     {
-      "text": "é",
+      "text": "e\u0301",
       "llama_cpp_ids": [
         317,
         28949
@@ -1034,20 +1098,22 @@
         317,
         28949
       ],
-      "agree": true
+      "agree": true,
+      "provenance": "reconstructed"
     },
     {
-      "text": "é",
+      "text": "\u00e9",
       "llama_cpp_ids": [
         1233
       ],
       "hf_tokenizers_ids": [
         1233
       ],
-      "agree": true
+      "agree": true,
+      "provenance": "reconstructed"
     },
     {
-      "text": "中文😀abc",
+      "text": "\u4e2d\u6587\ud83d\ude00abc",
       "llama_cpp_ids": [
         28705,
         28991,
@@ -1062,7 +1128,8 @@
         30575,
         16612
       ],
-      "agree": true
+      "agree": true,
+      "provenance": "reconstructed"
     },
     {
       "text": "\u0000",
@@ -1074,7 +1141,8 @@
         28705,
         3
       ],
-      "agree": true
+      "agree": true,
+      "provenance": "reconstructed"
     },
     {
       "text": "a\u0000b",
@@ -1088,10 +1156,11 @@
         3,
         28726
       ],
-      "agree": true
+      "agree": true,
+      "provenance": "reconstructed"
     },
     {
-      "text": "",
+      "text": "\u0080",
       "llama_cpp_ids": [
         28705,
         29133
@@ -1100,10 +1169,11 @@
         28705,
         29133
       ],
-      "agree": true
+      "agree": true,
+      "provenance": "reconstructed"
     },
     {
-      "text": "",
+      "text": "\u009f",
       "llama_cpp_ids": [
         28705,
         29208
@@ -1112,10 +1182,11 @@
         28705,
         29208
       ],
-      "agree": true
+      "agree": true,
+      "provenance": "reconstructed"
     },
     {
-      "text": "�",
+      "text": "\ufffd",
       "llama_cpp_ids": [
         28705,
         29137
@@ -1124,7 +1195,8 @@
         28705,
         29137
       ],
-      "agree": true
+      "agree": true,
+      "provenance": "reconstructed"
     },
     {
       "text": "User: hi\nAssistant:",
@@ -1146,7 +1218,8 @@
         11143,
         28747
       ],
-      "agree": true
+      "agree": true,
+      "provenance": "reconstructed"
     },
     {
       "text": "<s>[INST] What is 2+2? [/INST]",
@@ -1186,7 +1259,8 @@
         16289,
         28793
       ],
-      "agree": false
+      "agree": false,
+      "provenance": "reconstructed"
     },
     {
       "text": "System: You are helpful.\nUser: Hello\nAssistant:",
@@ -1224,7 +1298,8 @@
         11143,
         28747
       ],
-      "agree": false
+      "agree": false,
+      "provenance": "reconstructed"
     },
     {
       "text": "### Instruction:\nSummarize.\n### Response:\n",
@@ -1260,7 +1335,8 @@
         28747,
         13
       ],
-      "agree": true
+      "agree": true,
+      "provenance": "reconstructed"
     },
     {
       "text": "word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word ",
@@ -1670,7 +1746,8 @@
         1707,
         28705
       ],
-      "agree": true
+      "agree": true,
+      "provenance": "reconstructed"
     },
     {
       "text": "The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. ",
@@ -1968,7 +2045,8 @@
         28723,
         28705
       ],
-      "agree": false
+      "agree": false,
+      "provenance": "reconstructed"
     },
     {
       "text": "a\n\tb",
@@ -1984,7 +2062,8 @@
         12,
         28726
       ],
-      "agree": true
+      "agree": true,
+      "provenance": "reconstructed"
     },
     {
       "text": "a  b",
@@ -1998,7 +2077,8 @@
         28705,
         287
       ],
-      "agree": false
+      "agree": false,
+      "provenance": "reconstructed"
     },
     {
       "text": "a\tb",
@@ -2012,7 +2092,8 @@
         12,
         28726
       ],
-      "agree": true
+      "agree": true,
+      "provenance": "reconstructed"
     },
     {
       "text": "line1\nline2\nline3",
@@ -2036,7 +2117,8 @@
         1081,
         28770
       ],
-      "agree": true
+      "agree": true,
+      "provenance": "reconstructed"
     },
     {
       "text": "foo\nbar",
@@ -2050,7 +2132,8 @@
         13,
         1822
       ],
-      "agree": true
+      "agree": true,
+      "provenance": "reconstructed"
     },
     {
       "text": "foo\tbar",
@@ -2064,7 +2147,16 @@
         12,
         1822
       ],
-      "agree": true
+      "agree": true,
+      "provenance": "reconstructed"
     }
-  ]
+  ],
+  "corpus_classification": {
+    "genuine": 4,
+    "reconstructed": 80,
+    "genuine_source": "docs/W2_RESEARCH.md:288-291 (quoted table, matched exactly)",
+    "reconstructed_source": "derived/reconstructed rows; NOT corpus observations and must not be cited as a compatibility baseline",
+    "note": "Only `genuine` rows may be described as corpus observations. Reconstructed rows illustrate the segmentation fork; they are not measurements.",
+    "genuine_mismatch": 4
+  }
 }

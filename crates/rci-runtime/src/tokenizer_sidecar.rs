@@ -17,7 +17,7 @@
 //! question "does this profile read a sidecar" is answered by
 //! [`ProfileKind`], which callers supply. That keeps this task revertible and
 //! lets P0-5 add the HF profile without editing this file's verification logic.
-use rci_model::compatibility::SidecarAsset;
+use rci_model::compatibility::{SidecarAsset, TokenizerProfile};
 use sha2::{Digest, Sha256};
 use std::io::{Read, Seek, SeekFrom};
 use std::path::Path;
@@ -102,6 +102,28 @@ impl VerifiedSidecar {
     }
     pub fn byte_len(&self) -> u64 {
         self.byte_len
+    }
+}
+
+/// Map a declared tokenizer profile to its asset requirement.
+///
+/// This is the single place that decides which profiles read a sidecar.
+///
+/// `TokenizerProfile` is `#[non_exhaustive]`, so a wildcard arm is unavoidable in
+/// this crate. Rather than default a new variant to [`ProfileKind::GgufOnly`]
+/// (which would silently select a tokenizer that ignores a declared sidecar), the
+/// unknown arm panics with a name. A load that cannot classify its own profile is
+/// a programming error, and failing loudly is the only behaviour that cannot
+/// produce plausibly-wrong ids. This mirrors the existing idiom in
+/// `rci-model/examples/support/catalogue_json.rs`.
+pub fn profile_kind(profile: TokenizerProfile) -> ProfileKind {
+    match profile {
+        TokenizerProfile::LlamaSpm | TokenizerProfile::Qwen2Bpe => ProfileKind::GgufOnly,
+        TokenizerProfile::HfSidecar => ProfileKind::RequiresSidecar,
+        other => panic!(
+            "tokenizer_sidecar: unrecognised TokenizerProfile {other:?}; \
+             refusing to guess its sidecar requirement"
+        ),
     }
 }
 

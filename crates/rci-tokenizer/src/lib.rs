@@ -7,6 +7,8 @@ pub mod qwen;
 pub use qwen::{BpeLimits, BpeMerge, BpeToken, BpeTokenKind, Qwen2Bpe};
 pub mod spm;
 pub use spm::{SentencePieceBpe, SpmLimits, SpmToken, SpmTokenKind};
+pub mod hf;
+pub use hf::{HfBpeLimits, HfBpeTokenizer, HfToken, HfTokenKind};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct TokenId(pub u32);
