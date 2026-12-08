@@ -6,7 +6,8 @@
 # unparseable file is a failure, never a skip.
 #
 # What this gate does NOT check is Mistral real-corpus parity. That is P0-5B and
-# is deferred, so any claim of real-world tokenizer parity is out of scope here.
+# has been measured and FAILED (docs/P0_5B_TOKENIZER_PARITY.md), so any claim of
+# real-world tokenizer parity remains out of scope here and would be false.
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit 1
 
@@ -130,22 +131,29 @@ fi
 echo
 echo "-- release classification: no real-world parity claim in the tree --"
 if grep -rniE "mistral (tokenizer )?parity (is )?(achieved|verified|validated)" docs/ crates/ 2>/dev/null | grep -v "not " | grep -q .; then
-  bad "a file claims achieved Mistral tokenizer parity; P0-5B is deferred"
+  bad "a file claims achieved Mistral tokenizer parity; P0-5B is Failed and unachieved"
 else
   ok "no achieved real-corpus parity claim present"
 fi
 
 echo
-echo "-- P0-5B remains deferred, and is recorded as such --"
+echo "-- P0-5B is Failed and is recorded as such --"
 if grep -qi "P0-5B" V3_IMPLEMENTATION_PLAN.md; then
   ok "plan records the P0-5B split"
 else
   bad "plan does not mention P0-5B"
 fi
+# The failure must stay on record with its measurement, so a later pass of this
+# gate cannot read as parity having been achieved.
+if grep -qE 'P0-5B.*(FAILED|Failed)' docs/P0_5B_TOKENIZER_PARITY.md 2>/dev/null; then
+  ok "P0-5B failure record present"
+else
+  bad "docs/P0_5B_TOKENIZER_PARITY.md missing or no longer records the failure"
+fi
 
 echo
 if [ "$fail" -eq 0 ]; then
-  echo "P0-5A GATE: PASS (6/6 criteria; real-corpus parity remains P0-5B, deferred)"
+  echo "P0-5A GATE: PASS (6/6 criteria; real-corpus parity is P0-5B, FAILED)"
 else
   echo "P0-5A GATE: FAIL ($fail check(s) failed)"
 fi
