@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "scope": "Validation roles for the three large Q4_K_M checkpoints. A decode-only pass must never be reported as loader support. Roles are machine-checked by scripts/verify_validation_roles.py against supported_architectures() and the accepted GGUF tokenizer models, so this file is data, not an assertion: editing a role here cannot make it true.",
+  "roles": [
+    {
+      "id": "Codestral-22B-v0.1-Q4_K_M",
+      "role": "end_to_end",
+      "architecture": "llama",
+      "tokenizer_gguf_model": "llama",
+      "approx_size": "13 GB (as recorded in V3_DECISION_MATRIX.md:123; exact byte length not yet measured on this host)",
+      "quant_counts": {"Q4_K": 168, "Q6_K": 29},
+      "validates": "loader and decoder",
+      "why": "The only file whose architecture is supported and whose tokenizer model is llama_spm-loadable, so it is the sole checkpoint that exercises loading through generation."
+    },
+    {
+      "id": "Dolphin3.0-Llama3.2-3B-Q4_K_M",
+      "role": "decode_only",
+      "architecture": "llama",
+      "tokenizer_gguf_model": "gpt2",
+      "quant_counts": {"Q4_K": 337, "Q6_K": 57},
+      "validates": "decoder only",
+      "why": "Architecture is supported but tokenizer.ggml.model is gpt2, which load_llama_spm rejects, so it cannot reach end-to-end generation."
+    },
+    {
+      "id": "mlabonne_Qwen3-4B-abliterated-Q4_K_M",
+      "role": "decode_only",
+      "architecture": "qwen3",
+      "tokenizer_gguf_model": "gpt2",
+      "quant_counts": {"Q4_K": 216, "Q6_K": 37},
+      "validates": "decoder only",
+      "why": "qwen3 is not in supported_architectures() (deferred by A7) and the tokenizer model is gpt2, so it fails on two independent grounds."
+    }
+  ]
+}
