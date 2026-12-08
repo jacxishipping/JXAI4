@@ -1065,6 +1065,173 @@ impl core::panic::unwind_safe::RefUnwindSafe for rci_runtime::registry::Registry
 impl core::panic::unwind_safe::UnwindSafe for rci_runtime::registry::RegistryLoadOptions
 pub fn rci_runtime::registry::load_architecture<R: std::io::Read + std::io::Seek>(reader: &mut R, architecture: rci_model::compatibility::ArchitectureId, options: &rci_runtime::registry::RegistryLoadOptions) -> core::result::Result<rci_runtime::llama::LoadedLlama, rci_runtime::registry::RegistryError>
 pub fn rci_runtime::registry::load_checkpoint<R: std::io::Read + std::io::Seek>(reader: &mut R, id: &str, options: &rci_runtime::llama::LlamaLoadOptions) -> core::result::Result<rci_runtime::registry::LoadedCheckpoint, rci_runtime::registry::RegistryError>
+pub mod rci_runtime::sampling
+pub enum rci_runtime::sampling::SamplingError
+pub rci_runtime::sampling::SamplingError::InvalidLogits
+pub rci_runtime::sampling::SamplingError::InvalidPolicy
+pub rci_runtime::sampling::SamplingError::RngRange
+impl core::clone::Clone for rci_runtime::sampling::SamplingError
+pub fn rci_runtime::sampling::SamplingError::clone(&self) -> rci_runtime::sampling::SamplingError
+impl core::cmp::Eq for rci_runtime::sampling::SamplingError
+impl core::cmp::PartialEq for rci_runtime::sampling::SamplingError
+pub fn rci_runtime::sampling::SamplingError::eq(&self, other: &rci_runtime::sampling::SamplingError) -> bool
+impl core::error::Error for rci_runtime::sampling::SamplingError
+impl core::fmt::Debug for rci_runtime::sampling::SamplingError
+pub fn rci_runtime::sampling::SamplingError::fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for rci_runtime::sampling::SamplingError
+pub fn rci_runtime::sampling::SamplingError::fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for rci_runtime::sampling::SamplingError
+impl core::marker::StructuralPartialEq for rci_runtime::sampling::SamplingError
+impl core::marker::Freeze for rci_runtime::sampling::SamplingError
+impl core::marker::Send for rci_runtime::sampling::SamplingError
+impl core::marker::Sync for rci_runtime::sampling::SamplingError
+impl core::marker::Unpin for rci_runtime::sampling::SamplingError
+impl core::panic::unwind_safe::RefUnwindSafe for rci_runtime::sampling::SamplingError
+impl core::panic::unwind_safe::UnwindSafe for rci_runtime::sampling::SamplingError
+pub struct rci_runtime::sampling::Rng
+impl rci_runtime::sampling::Rng
+pub fn rci_runtime::sampling::Rng::new(seed: u64, stream: u64) -> Self
+pub fn rci_runtime::sampling::Rng::next_below(&mut self, bound: usize) -> core::result::Result<usize, rci_runtime::sampling::SamplingError>
+pub fn rci_runtime::sampling::Rng::next_u32(&mut self) -> u32
+pub fn rci_runtime::sampling::Rng::next_unit_f32(&mut self) -> f32
+impl core::clone::Clone for rci_runtime::sampling::Rng
+pub fn rci_runtime::sampling::Rng::clone(&self) -> rci_runtime::sampling::Rng
+impl core::cmp::Eq for rci_runtime::sampling::Rng
+impl core::cmp::PartialEq for rci_runtime::sampling::Rng
+pub fn rci_runtime::sampling::Rng::eq(&self, other: &rci_runtime::sampling::Rng) -> bool
+impl core::fmt::Debug for rci_runtime::sampling::Rng
+pub fn rci_runtime::sampling::Rng::fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for rci_runtime::sampling::Rng
+impl core::marker::StructuralPartialEq for rci_runtime::sampling::Rng
+impl core::marker::Freeze for rci_runtime::sampling::Rng
+impl core::marker::Send for rci_runtime::sampling::Rng
+impl core::marker::Sync for rci_runtime::sampling::Rng
+impl core::marker::Unpin for rci_runtime::sampling::Rng
+impl core::panic::unwind_safe::RefUnwindSafe for rci_runtime::sampling::Rng
+impl core::panic::unwind_safe::UnwindSafe for rci_runtime::sampling::Rng
+pub struct rci_runtime::sampling::SamplingPolicy
+pub rci_runtime::sampling::SamplingPolicy::min_p: f32
+pub rci_runtime::sampling::SamplingPolicy::repetition_penalty: f32
+pub rci_runtime::sampling::SamplingPolicy::temperature: f32
+pub rci_runtime::sampling::SamplingPolicy::top_k: usize
+pub rci_runtime::sampling::SamplingPolicy::top_p: f32
+impl core::clone::Clone for rci_runtime::sampling::SamplingPolicy
+pub fn rci_runtime::sampling::SamplingPolicy::clone(&self) -> rci_runtime::sampling::SamplingPolicy
+impl core::cmp::PartialEq for rci_runtime::sampling::SamplingPolicy
+pub fn rci_runtime::sampling::SamplingPolicy::eq(&self, other: &rci_runtime::sampling::SamplingPolicy) -> bool
+impl core::default::Default for rci_runtime::sampling::SamplingPolicy
+pub fn rci_runtime::sampling::SamplingPolicy::default() -> Self
+impl core::fmt::Debug for rci_runtime::sampling::SamplingPolicy
+pub fn rci_runtime::sampling::SamplingPolicy::fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for rci_runtime::sampling::SamplingPolicy
+impl core::marker::StructuralPartialEq for rci_runtime::sampling::SamplingPolicy
+impl core::marker::Freeze for rci_runtime::sampling::SamplingPolicy
+impl core::marker::Send for rci_runtime::sampling::SamplingPolicy
+impl core::marker::Sync for rci_runtime::sampling::SamplingPolicy
+impl core::marker::Unpin for rci_runtime::sampling::SamplingPolicy
+impl core::panic::unwind_safe::RefUnwindSafe for rci_runtime::sampling::SamplingPolicy
+impl core::panic::unwind_safe::UnwindSafe for rci_runtime::sampling::SamplingPolicy
+pub fn rci_runtime::sampling::exp_neg(x: f32) -> f32
+pub fn rci_runtime::sampling::penalize_in_place(scores: &mut [f32], window: &[u32], penalty: f32)
+pub fn rci_runtime::sampling::sample_token(logits: &[f32], policy: rci_runtime::sampling::SamplingPolicy, seed: u64, window: &[u32]) -> core::result::Result<(u32, usize), rci_runtime::sampling::SamplingError>
+pub mod rci_runtime::streaming
+pub enum rci_runtime::streaming::StreamError
+pub rci_runtime::streaming::StreamError::EmptyStopSequence
+pub rci_runtime::streaming::StreamError::InvalidUtf8
+pub rci_runtime::streaming::StreamError::Overflow
+pub rci_runtime::streaming::StreamError::UnknownToken(u32)
+impl core::clone::Clone for rci_runtime::streaming::StreamError
+pub fn rci_runtime::streaming::StreamError::clone(&self) -> rci_runtime::streaming::StreamError
+impl core::cmp::Eq for rci_runtime::streaming::StreamError
+impl core::cmp::PartialEq for rci_runtime::streaming::StreamError
+pub fn rci_runtime::streaming::StreamError::eq(&self, other: &rci_runtime::streaming::StreamError) -> bool
+impl core::error::Error for rci_runtime::streaming::StreamError
+impl core::fmt::Debug for rci_runtime::streaming::StreamError
+pub fn rci_runtime::streaming::StreamError::fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for rci_runtime::streaming::StreamError
+pub fn rci_runtime::streaming::StreamError::fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for rci_runtime::streaming::StreamError
+impl core::marker::Freeze for rci_runtime::streaming::StreamError
+impl core::marker::Send for rci_runtime::streaming::StreamError
+impl core::marker::Sync for rci_runtime::streaming::StreamError
+impl core::marker::Unpin for rci_runtime::streaming::StreamError
+impl core::panic::unwind_safe::RefUnwindSafe for rci_runtime::streaming::StreamError
+impl core::panic::unwind_safe::UnwindSafe for rci_runtime::streaming::StreamError
+pub enum rci_runtime::streaming::StreamStop
+pub rci_runtime::streaming::StreamStop::Eos(u32)
+pub rci_runtime::streaming::StreamStop::Exhausted
+pub rci_runtime::streaming::StreamStop::StopSequence(usize)
+pub rci_runtime::streaming::StreamStop::TokenLimit
+impl core::clone::Clone for rci_runtime::streaming::StreamStop
+pub fn rci_runtime::streaming::StreamStop::clone(&self) -> rci_runtime::streaming::StreamStop
+impl core::cmp::Eq for rci_runtime::streaming::StreamStop
+impl core::cmp::PartialEq for rci_runtime::streaming::StreamStop
+pub fn rci_runtime::streaming::StreamStop::eq(&self, other: &rci_runtime::streaming::StreamStop) -> bool
+impl core::fmt::Debug for rci_runtime::streaming::StreamStop
+pub fn rci_runtime::streaming::StreamStop::fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for rci_runtime::streaming::StreamStop
+impl core::marker::Freeze for rci_runtime::streaming::StreamStop
+impl core::marker::Send for rci_runtime::streaming::StreamStop
+impl core::marker::Sync for rci_runtime::streaming::StreamStop
+impl core::marker::Unpin for rci_runtime::streaming::StreamStop
+impl core::panic::unwind_safe::RefUnwindSafe for rci_runtime::streaming::StreamStop
+impl core::panic::unwind_safe::UnwindSafe for rci_runtime::streaming::StreamStop
+pub struct rci_runtime::streaming::IncrementalDetokenizer
+impl rci_runtime::streaming::IncrementalDetokenizer
+pub fn rci_runtime::streaming::IncrementalDetokenizer::finish(&mut self) -> core::result::Result<&str, rci_runtime::streaming::StreamError>
+pub fn rci_runtime::streaming::IncrementalDetokenizer::new() -> Self
+pub fn rci_runtime::streaming::IncrementalDetokenizer::pending_len(&self) -> usize
+pub fn rci_runtime::streaming::IncrementalDetokenizer::push_bytes(&mut self, bytes: &[u8]) -> core::result::Result<&str, rci_runtime::streaming::StreamError>
+pub fn rci_runtime::streaming::IncrementalDetokenizer::take(&mut self) -> alloc::string::String
+pub fn rci_runtime::streaming::IncrementalDetokenizer::text(&self) -> &str
+impl core::clone::Clone for rci_runtime::streaming::IncrementalDetokenizer
+pub fn rci_runtime::streaming::IncrementalDetokenizer::clone(&self) -> rci_runtime::streaming::IncrementalDetokenizer
+impl core::default::Default for rci_runtime::streaming::IncrementalDetokenizer
+pub fn rci_runtime::streaming::IncrementalDetokenizer::default() -> rci_runtime::streaming::IncrementalDetokenizer
+impl core::fmt::Debug for rci_runtime::streaming::IncrementalDetokenizer
+pub fn rci_runtime::streaming::IncrementalDetokenizer::fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Freeze for rci_runtime::streaming::IncrementalDetokenizer
+impl core::marker::Send for rci_runtime::streaming::IncrementalDetokenizer
+impl core::marker::Sync for rci_runtime::streaming::IncrementalDetokenizer
+impl core::marker::Unpin for rci_runtime::streaming::IncrementalDetokenizer
+impl core::panic::unwind_safe::RefUnwindSafe for rci_runtime::streaming::IncrementalDetokenizer
+impl core::panic::unwind_safe::UnwindSafe for rci_runtime::streaming::IncrementalDetokenizer
+pub struct rci_runtime::streaming::StopCriteria
+pub rci_runtime::streaming::StopCriteria::emit_stop_text: bool
+pub rci_runtime::streaming::StopCriteria::eos_tokens: alloc::vec::Vec<u32>
+pub rci_runtime::streaming::StopCriteria::stop_sequences: alloc::vec::Vec<alloc::string::String>
+impl core::clone::Clone for rci_runtime::streaming::StopCriteria
+pub fn rci_runtime::streaming::StopCriteria::clone(&self) -> rci_runtime::streaming::StopCriteria
+impl core::cmp::Eq for rci_runtime::streaming::StopCriteria
+impl core::cmp::PartialEq for rci_runtime::streaming::StopCriteria
+pub fn rci_runtime::streaming::StopCriteria::eq(&self, other: &rci_runtime::streaming::StopCriteria) -> bool
+impl core::default::Default for rci_runtime::streaming::StopCriteria
+pub fn rci_runtime::streaming::StopCriteria::default() -> rci_runtime::streaming::StopCriteria
+impl core::fmt::Debug for rci_runtime::streaming::StopCriteria
+pub fn rci_runtime::streaming::StopCriteria::fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for rci_runtime::streaming::StopCriteria
+impl core::marker::Freeze for rci_runtime::streaming::StopCriteria
+impl core::marker::Send for rci_runtime::streaming::StopCriteria
+impl core::marker::Sync for rci_runtime::streaming::StopCriteria
+impl core::marker::Unpin for rci_runtime::streaming::StopCriteria
+impl core::panic::unwind_safe::RefUnwindSafe for rci_runtime::streaming::StopCriteria
+impl core::panic::unwind_safe::UnwindSafe for rci_runtime::streaming::StopCriteria
+pub struct rci_runtime::streaming::TokenStream<'a>
+impl<'a> rci_runtime::streaming::TokenStream<'a>
+pub fn rci_runtime::streaming::TokenStream<'a>::emitted_bytes(&self) -> usize
+pub fn rci_runtime::streaming::TokenStream<'a>::finish(&mut self) -> core::result::Result<&str, rci_runtime::streaming::StreamError>
+pub fn rci_runtime::streaming::TokenStream<'a>::lookahead_bytes(&self) -> usize
+pub fn rci_runtime::streaming::TokenStream<'a>::new(tokenizer: &'a dyn rci_tokenizer::Tokenizer, criteria: rci_runtime::streaming::StopCriteria, budget: usize) -> core::result::Result<Self, rci_runtime::streaming::StreamError>
+pub fn rci_runtime::streaming::TokenStream<'a>::pending_bytes(&self) -> usize
+pub fn rci_runtime::streaming::TokenStream<'a>::produced(&self) -> usize
+pub fn rci_runtime::streaming::TokenStream<'a>::step(&mut self, token: u32) -> core::result::Result<&str, rci_runtime::streaming::StreamError>
+pub fn rci_runtime::streaming::TokenStream<'a>::stopped(&self) -> core::option::Option<&rci_runtime::streaming::StreamStop>
+impl<'a> core::marker::Freeze for rci_runtime::streaming::TokenStream<'a>
+impl<'a> core::marker::Send for rci_runtime::streaming::TokenStream<'a>
+impl<'a> core::marker::Sync for rci_runtime::streaming::TokenStream<'a>
+impl<'a> core::marker::Unpin for rci_runtime::streaming::TokenStream<'a>
+impl<'a> !core::panic::unwind_safe::RefUnwindSafe for rci_runtime::streaming::TokenStream<'a>
+impl<'a> !core::panic::unwind_safe::UnwindSafe for rci_runtime::streaming::TokenStream<'a>
 pub enum rci_runtime::Operator
 pub rci_runtime::Operator::Add
 pub rci_runtime::Operator::AddRows
