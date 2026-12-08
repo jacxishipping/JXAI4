@@ -26,6 +26,11 @@
     "normalization_dtype": "F32",
     "policy_authority": "GGUF window 512; pinned llama.cpp 59b716523f1ba73be12a9f0f51eb4c072b7fa523 defaults interval 6 and local RoPE base 10000",
     "sha256": "e00cf79514204dfe2f4d6943f277ffea7fd8a4c8e955b4b7a869cfc157694881",
+    "smoke_first_id": 236764,
+    "smoke_prompt": [
+      2,
+      9259
+    ],
     "tokenizer_profile": null,
     "tokenizer_sidecar": null
   },
@@ -54,6 +59,10 @@
     "normalization_dtype": "F32",
     "policy_authority": "GGUF dense Qwen2 metadata",
     "sha256": "ca59ca7f13d0e15a8cfa77bd17e65d24f6844b554a7b6c12e07a5f89ff76844e",
+    "smoke_first_id": 271,
+    "smoke_prompt": [
+      9707
+    ],
     "tokenizer_profile": "qwen2_bpe",
     "tokenizer_sidecar": null
   },
@@ -82,6 +91,10 @@
     "normalization_dtype": "F32",
     "policy_authority": "GGUF conventional dense Llama metadata",
     "sha256": "633551c4cd934c2090c88fd56a8e7b1263b1bc6e91b22e41f398a16f4245ebb0",
+    "smoke_first_id": 403,
+    "smoke_prompt": [
+      1
+    ],
     "tokenizer_profile": "llama_spm",
     "tokenizer_sidecar": null
   },
@@ -110,6 +123,10 @@
     "normalization_dtype": "F32",
     "policy_authority": "GGUF conventional dense Llama metadata",
     "sha256": "270cba1bd5109f42d03350f60406024560464db173c0e387d91f0426d3bd256d",
+    "smoke_first_id": 403,
+    "smoke_prompt": [
+      1
+    ],
     "tokenizer_profile": "llama_spm",
     "tokenizer_sidecar": null
   },
@@ -139,6 +156,10 @@
     "normalization_dtype": "F32",
     "policy_authority": "GGUF conventional dense Llama metadata",
     "sha256": "c56de803f40abc25afd6d346008a9e876a4c4150640328c07c0dc9d7bdf637c2",
+    "smoke_first_id": 403,
+    "smoke_prompt": [
+      1
+    ],
     "tokenizer_profile": "llama_spm",
     "tokenizer_sidecar": null
   },
@@ -168,6 +189,10 @@
     "normalization_dtype": "F32",
     "policy_authority": "GGUF conventional dense Llama metadata",
     "sha256": "965d20776151fb925b3fe69cf13b683b4d0747fc3825ee752cfeda423a57f38f",
+    "smoke_first_id": 403,
+    "smoke_prompt": [
+      1
+    ],
     "tokenizer_profile": "llama_spm",
     "tokenizer_sidecar": null
   },
@@ -197,6 +222,13 @@
     "normalization_dtype": "F32",
     "policy_authority": "Locutusque/TinyMistral-248M config.json at e84fb52945d42de4f2361b6047decdc65426dc2b; absent in pinned GGUF",
     "sha256": "dc363a8e84cd930b4ab25265ae147a2b9724381fc51d055fa05366565275ebd0",
+    "smoke_first_id": 9649,
+    "smoke_prompt": [
+      1,
+      450,
+      4996,
+      338
+    ],
     "tokenizer_profile": null,
     "tokenizer_sidecar": null
   }

@@ -19,6 +19,12 @@ IDENTITY_FIELDS = ("sha256", "file_len", "architecture", "tokenizer_profile",
                    "tokenizer_sidecar",
                    "matrix_formats", "activation_dtype", "normalization_dtype",
                    "dimensions", "bos_token", "eos_token", "attention_policy",
+                   # smoke_first_id is gated because a tokenizer mode change
+                   # alters it without touching any other identity field: the
+                   # first decoded id is the cheapest observable proof that the
+                   # prompt was tokenized the same way. The prompt itself is
+                   # gated too, since the id is only meaningful for that input.
+                   "smoke_prompt", "smoke_first_id",
                    "policy_authority")
 
 
