@@ -97,9 +97,12 @@ prefix; equivalence with a pure-library rendering was *measured*, not assumed:
   and passes `--check` against the installed baseline.
 - `Cargo.lock` was not modified and no dependency was patched.
 
-**aarch64 is cross-generated, not ARM-validated.** These snapshots were produced
-by cross-compiling; no aarch64 hardware executed anything. Classification:
-*verified by cross-generation, not ARM runtime validated.*
+**aarch64 is cross-generated, and only emulation-executed.** These snapshots were
+produced by cross-compiling. The aarch64 test suite has since been executed under
+qemu-user emulation (461/461 parity, `docs/AARCH64_QEMU_EXECUTION.md`), so it is no
+longer true that no aarch64 code ever executed — but no aarch64 *hardware* has, and
+emulation is not hardware validation. Classification:
+*executed under qemu-user emulation, not ARM-hardware validated.*
 
 ## CI baseline selection
 
@@ -124,7 +127,7 @@ unregistered major or a missing directory, instead of silently falling back.
 | P0-5A | Implemented, **not** Validated |
 | P0-9 snapshot regeneration | Implemented / Verified-by-regeneration, **not** Validated |
 | x86_64 regeneration | Verified by regeneration |
-| aarch64 cross-generation | Verified by cross-generation, **not** ARM runtime validated |
+| aarch64 execution | **Executed under qemu-user emulation**, 461/461 test parity; **not** ARM-hardware validated — see `docs/AARCH64_QEMU_EXECUTION.md` |
 | P0-5B | **Failed** — asset available, implementation gap; see `docs/P0_5B_TOKENIZER_PARITY.md` |
 | Codestral logits | Deferred |
 

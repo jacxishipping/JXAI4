@@ -92,6 +92,25 @@ grep -qE '50/84|50-51 of 84' docs/P0_5B_TOKENIZER_PARITY.md \
   && ok "P0-5B record retains its measured parity numbers" \
   || bad "docs/P0_5B_TOKENIZER_PARITY.md is missing the measured parity numbers"
 pend "P0-5B real Mistral corpus parity: FAILED - engine reproduces 50-51/84; see docs/P0_5B_TOKENIZER_PARITY.md"
+
+echo
+echo "== aarch64 emulation is not promoted to hardware validation =="
+# Emulation executing the suite is real evidence, but it must never be recorded as
+# ARM-hardware validation. Both halves are asserted so the claim cannot drift
+# upward OR silently revert to the now-false "nothing aarch64 executed".
+grep -qE 'aarch64 execution .*qemu-user emulation' docs/API_BASELINE_PROVENANCE.md \
+  && ok "aarch64 recorded as emulation-executed" \
+  || bad "aarch64 is no longer recorded as emulation-executed"
+grep -qiE 'aarch64.*(ARM.hardware validated|hardware validated)' docs/API_BASELINE_PROVENANCE.md \
+  && grep -qE 'aarch64 execution .*\*\*not\*\* ARM-hardware validated' docs/API_BASELINE_PROVENANCE.md \
+  && ok "aarch64 still explicitly NOT ARM-hardware validated" \
+  || bad "aarch64 emulation may have been promoted to hardware validation"
+grep -rqi "no aarch64 hardware executed anything" docs/ \
+  && bad "stale claim present: 'no aarch64 hardware executed anything' contradicts the emulation run" \
+  || ok "no stale 'nothing executed' aarch64 claim remains"
+grep -qE '461/461' docs/AARCH64_QEMU_EXECUTION.md \
+  && ok "aarch64 parity numbers retained" \
+  || bad "docs/AARCH64_QEMU_EXECUTION.md missing its parity numbers"
 pend "Codestral logits: no pinned checkpoint; no suitable host"
 
 echo

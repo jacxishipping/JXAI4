@@ -47,7 +47,7 @@ is ready".
 | P0-5A HF sidecar mechanism | Implemented, **not** Validated | Synthetic fixtures only; no real Mistral corpus |
 | P0-9 snapshot regeneration | Implemented / Verified-by-regeneration, **not** Validated | Generated documentation is an observation, not runtime evidence |
 | x86_64 regeneration | Verified by regeneration | Real renderer output, reproduced |
-| aarch64 cross-generation | Verified by cross-generation, **not** ARM runtime validated | Cross-compiled; no ARM hardware executed anything |
+| aarch64 execution | Executed under qemu-user emulation, 461/461 parity; **not** ARM-hardware validated | Emulation runs instructions but not real cache/parallel timing. See `docs/AARCH64_QEMU_EXECUTION.md` |
 | **P0-5B real corpus parity** | **Failed** (was Deferred) | Asset obtained and pinned; engine reproduces 50-51/84 reference rows. See `docs/P0_5B_TOKENIZER_PARITY.md` |
 | **Codestral logits** | **Deferred** | No pinned checkpoint; no suitable host |
 
