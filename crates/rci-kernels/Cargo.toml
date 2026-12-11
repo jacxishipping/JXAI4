@@ -10,6 +10,11 @@ publish.workspace = true
 [lints]
 workspace = true
 
+[features]
+# Opt-in integer Q8 dot with quantized activations. Off by default: it trades
+# the engine's exact arithmetic contract for speed and needs qualification.
+integer-q8-dot = []
+
 [dependencies]
 rci-quant = { path = "../rci-quant" }
 rci-attention = { path = "../rci-attention" }

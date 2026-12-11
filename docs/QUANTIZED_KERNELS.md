@@ -76,3 +76,35 @@ quantized dispatch and broader model/downstream task measurements remain open.
 author-designated validation-shard sample, paired degradation measurements and
 documented tokenizer-training/sampling limitations.
 M4 is not yet fully qualified.
+
+## Integer Q8 dot: measured and not enabled (2026-12-11)
+
+An AVX2 integer dot (`maddubs`/`madd`, i8 weights x i8 activations) was
+implemented behind the opt-in `integer-q8-dot` feature of `rci-kernels`. It is
+**off by default** and should stay off until the evidence changes: it trades
+the exact arithmetic contract for speed and fails the checkpoint regression.
+
+Measured on this host (qwen2.5-0.5b Q8_0, 2 threads, online attention):
+
+| | Prefill 256 | Decode 64 |
+|---|---|---|
+| Exact path (default) | 29.8 tok/s | 6.2 tok/s |
+| Integer Q8 dot | 28.8 tok/s | 7.5 tok/s |
+
+Decode gains about 20%; prefill is unchanged because it uses the packed GEMM
+path, not the row-dot GEMV. The dot itself is 3.8-5.6x faster in isolation; the
+end-to-end gain is small because the dot is only part of the decode step.
+
+Qualification against the pinned checkpoints:
+
+- `stories260k` greedy regression: **passes**.
+- `qwen2.5-0.5b` expanded-reference regression: **fails** - greedy output
+  diverges from the pinned reference after 3 tokens
+  (`[271, 40, 1079, 264, ...]` vs `[271, 40, 1079, 4460, ...]`).
+
+The cause is inherent to 8-bit activation quantization, not a bug in the
+kernel: the in-tree unit test bounds the dot error analytically
+(`(d_a/2) * sum |w_i| * d_w` per block), and the error compounds over 24 layers
+until a logit flips. Enabling it would require accepting that the greedy
+regressions no longer match exactly - a numerical-policy decision, not a
+performance tweak.

@@ -275,7 +275,7 @@ pub(super) unsafe fn q4_row_dot(payload: &[u8], activations: &[f32]) -> f32 {
 /// Values are clamped to `[-127, 127]`, never `-128`: the maddubs sign trick
 /// cannot represent `-(i8::MIN)`, and the engine's workloads never need that
 /// extra step. Returns the integers and the per-block scales.
-#[cfg(test)]
+#[cfg(any(test, feature = "integer-q8-dot"))]
 pub(super) fn quantize_activations(activations: &[f32]) -> (Vec<i8>, Vec<f32>) {
     let mut quantized = vec![0i8; activations.len()];
     let mut scales = vec![0f32; activations.len() / Q8_BLOCK];
@@ -297,7 +297,7 @@ pub(super) fn quantize_activations(activations: &[f32]) -> (Vec<i8>, Vec<f32>) {
 /// the result differs from the exact contract by at most
 /// `(d_a / 2) * sum |w_i| * d_w` per block. It is the building block for an
 /// integer GEMM path; the exact path stays the reference.
-#[cfg(test)]
+#[cfg(any(test, feature = "integer-q8-dot"))]
 #[target_feature(enable = "avx2")]
 pub(super) unsafe fn q8_row_dot_integer(payload: &[u8], quantized: &[i8], scales: &[f32]) -> f32 {
     // SAFETY: caller supplies whole 34-byte Q8_0 blocks, an equally long

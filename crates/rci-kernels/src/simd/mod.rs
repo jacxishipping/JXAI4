@@ -325,3 +325,39 @@ pub fn q4_row_dot(payload: &[u8], activations: &[f32]) -> Result<f32, KernelErro
         Err(KernelError::KernelUnavailable)
     }
 }
+
+/// Quantize FP32 activations for integer Q8 dots: one signed byte per element,
+/// one FP32 scale per 32-block, clamped to `[-127, 127]`.
+///
+/// Opt-in (`integer-q8-dot`). x86_64 only; other targets have no integer dot.
+#[cfg(all(feature = "integer-q8-dot", target_arch = "x86_64"))]
+pub fn quantize_activations(activations: &[f32]) -> (Vec<i8>, Vec<f32>) {
+    native::quantize_activations(activations)
+}
+
+/// Dot one compressed Q8_0 row with pre-quantized activations.
+///
+/// Approximate by construction: the activations are 8-bit, so the result
+/// differs from [`q8_row_dot`] by at most the per-block activation
+/// quantization bound. [`q8_row_dot`] remains the exact reference.
+#[cfg(all(feature = "integer-q8-dot", target_arch = "x86_64"))]
+pub fn q8_row_dot_integer(
+    payload: &[u8],
+    quantized: &[i8],
+    scales: &[f32],
+) -> Result<f32, KernelError> {
+    if quantized.len() % 32 != 0
+        || scales.len() != quantized.len() / 32
+        || payload.len() != quantized.len() / 32 * 34
+    {
+        return Err(KernelError::ShapeMismatch {
+            operation: "q8_row_dot_integer",
+        });
+    }
+    if !available() {
+        return Err(KernelError::KernelUnavailable);
+    }
+    // SAFETY: lengths were checked to be whole Q8_0 blocks with one scale per
+    // block, the native feature is usable, and all slices are shared.
+    unsafe { Ok(native::q8_row_dot_integer(payload, quantized, scales)) }
+}

@@ -217,6 +217,14 @@ pub(crate) fn run_with_capabilities(
         for token in 0..tokens {
             let activations = &input[token * columns..(token + 1) * columns];
             let row_out = &mut output[token * rows..(token + 1) * rows];
+            // Opt-in integer path: the activations are quantized once per token
+            // and reused across every row. Exact arithmetic remains the default.
+            #[cfg(all(feature = "integer-q8-dot", target_arch = "x86_64"))]
+            let integer = if is_q4 {
+                None
+            } else {
+                Some(simd::quantize_activations(activations))
+            };
             for (row, value) in row_out.iter_mut().enumerate() {
                 if cancelled() {
                     return Err(Error::Cancelled);
@@ -225,7 +233,17 @@ pub(crate) fn run_with_capabilities(
                 *value = if is_q4 {
                     simd::q4_row_dot(payload, activations)?
                 } else {
-                    simd::q8_row_dot(payload, activations)?
+                    #[cfg(all(feature = "integer-q8-dot", target_arch = "x86_64"))]
+                    match &integer {
+                        Some((quantized, scales)) => {
+                            simd::q8_row_dot_integer(payload, quantized, scales)?
+                        }
+                        None => simd::q8_row_dot(payload, activations)?,
+                    }
+                    #[cfg(not(all(feature = "integer-q8-dot", target_arch = "x86_64")))]
+                    {
+                        simd::q8_row_dot(payload, activations)?
+                    }
                 };
             }
         }
@@ -233,7 +251,14 @@ pub(crate) fn run_with_capabilities(
         report.kernel_id = if is_q4 {
             simd::q4_row_dot_id().unwrap_or(scalar_id)
         } else {
-            simd::q8_row_dot_id().unwrap_or(scalar_id)
+            #[cfg(all(feature = "integer-q8-dot", target_arch = "x86_64"))]
+            {
+                "avx2.q8_0.gemv_int"
+            }
+            #[cfg(not(all(feature = "integer-q8-dot", target_arch = "x86_64")))]
+            {
+                simd::q8_row_dot_id().unwrap_or(scalar_id)
+            }
         };
         report.workspace_bytes = 0;
         report.stack_payload_bytes = 0;
