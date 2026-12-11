@@ -4,7 +4,7 @@ Recorded 2026-12-11. This is a **documented checkpoint, not a release**. Version
 `3.0.0` is untagged and unpublished; the release gate is closed.
 
 It supersedes the 2026-12-08 checkpoint at `55281bd`, which remains in git
-history and is not rewritten. Refreshed at `58cc26e` and `e5df093` for the throughput
+history and is not rewritten. Refreshed at `58cc26e`, `e5df093` and `d623950` for the throughput
 harness additions (examples; no public API or snapshot change), following the
 rule that a Rust source change requires a new checkpoint. A new checkpoint is recorded because Rust sources
 and the v3 API baseline changed: the HF tokenizer pipeline now reproduces the
@@ -22,9 +22,9 @@ is explicitly authorized, so the checkpoint is recorded as data and verified by
 
 | Property | Value |
 |---|---|
-| Checkpoint commit | `e5df093f500b63a4968d3d6693de87b39b746f73` (`e5df093`) |
-| Tree | `93c0650b320298281b5483f135a67ffc6380925e` |
-| Rust source fingerprint | `1e52b2d5ea82b2ead1f75f67accc1b5d8420dd3875b9dc4494f807a706a62a0e` |
+| Checkpoint commit | `d623950f14aca881536763a06cbef2dbd6fa245b` (`d623950`) |
+| Tree | `14e53178e653470fa065fa72c4264cfea7c01908` |
+| Rust source fingerprint | `02245d295fdd42382c8dcab23c2986434e996927f84506cb0253eaa423ae4408` |
 | Version | `3.0.0` |
 | Tags | **0** (tags pointing into this history) |
 | v3 snapshot aggregate sha256 | `8effac1c12f70be64be7fb6a1c062d7621a9e34a78ccce451ef003a7b136cfe8` |
