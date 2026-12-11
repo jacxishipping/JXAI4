@@ -13,7 +13,7 @@
 //! JSON: prefill and decode tokens/second per repeat plus the median.
 use rci_runtime::{
     ComputeConfig, ComputeContext,
-    decoder::IncrementalDecoder,
+    decoder::{AttentionBackend, IncrementalDecoder},
     qwen2::{Qwen2LoadOptions, load_qwen2},
 };
 use std::sync::Arc;
@@ -47,7 +47,7 @@ fn median(mut values: Vec<f64>) -> f64 {
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args: Vec<_> = std::env::args_os().skip(1).collect();
-    if !(2..=8).contains(&args.len()) {
+    if !(2..=9).contains(&args.len()) {
         return Err(USAGE.into());
     }
     let prompt: Vec<u32> = args[1]
@@ -74,6 +74,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let chunk = number(5, prompt.len())?;
     let repeats = number(6, 3)?;
     let threads = number(7, 1)?;
+    let attention = match args.get(8).and_then(|a| a.to_str()) {
+        None | Some("reference") => AttentionBackend::Reference,
+        Some("online") => AttentionBackend::Online,
+        Some(other) => {
+            return Err(format!("ATTENTION must be reference or online, got {other}").into());
+        }
+    };
     if repeats == 0 || new_tokens == 0 || prompt.is_empty() {
         return Err("repeats, NEW and the prompt must be non-empty".into());
     }
@@ -94,11 +101,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut decode_rates = Vec::with_capacity(repeats);
     for _ in 0..repeats {
         // Prefill: one chunked pass over the whole prompt on a fresh cache.
-        let mut decoder = IncrementalDecoder::new_shared(Arc::clone(&weights), budget)?
-            .with_compute_context(Arc::new(ComputeContext::new(ComputeConfig {
-                threads,
-                ..Default::default()
-            })?))?;
+        let mut decoder =
+            IncrementalDecoder::new_shared_with_attention(Arc::clone(&weights), budget, attention)?
+                .with_compute_context(Arc::new(ComputeContext::new(ComputeConfig {
+                    threads,
+                    ..Default::default()
+                })?))?;
         let start = Instant::now();
         let prefill = decoder.prefill_chunked(&prompt, chunk)?;
         let prefill_seconds = start.elapsed().as_secs_f64();
