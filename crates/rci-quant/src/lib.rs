@@ -184,7 +184,10 @@ fn scale_of(format: QuantFormat, block: &[u8]) -> f32 {
             block[kquant::SUPER_BLOCK_ELEMENTS - 48],
             block[kquant::SUPER_BLOCK_ELEMENTS - 47],
         ])),
-        QuantFormat::F16 | QuantFormat::BF16 | QuantFormat::Q4_0 | QuantFormat::Q8_0
+        QuantFormat::F16
+        | QuantFormat::BF16
+        | QuantFormat::Q4_0
+        | QuantFormat::Q8_0
         | QuantFormat::Q4_K => half(u16::from_le_bytes([block[0], block[1]])),
     }
 }

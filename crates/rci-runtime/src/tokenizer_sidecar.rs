@@ -57,7 +57,10 @@ pub enum SidecarError {
     /// The observed byte length differs from the recorded asset length.
     LengthMismatch { expected: u64, actual: u64 },
     /// The SHA-256 differs from the recorded asset digest.
-    DigestMismatch { expected: &'static str, actual: String },
+    DigestMismatch {
+        expected: &'static str,
+        actual: String,
+    },
 }
 impl std::fmt::Display for SidecarError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -69,7 +72,10 @@ impl std::fmt::Display for SidecarError {
             ),
             Self::Missing { path } => write!(f, "declared tokenizer sidecar is missing: {path}"),
             Self::Unreadable { path, reason } => {
-                write!(f, "declared tokenizer sidecar is unreadable: {path}: {reason}")
+                write!(
+                    f,
+                    "declared tokenizer sidecar is unreadable: {path}: {reason}"
+                )
             }
             Self::LengthMismatch { expected, actual } => write!(
                 f,

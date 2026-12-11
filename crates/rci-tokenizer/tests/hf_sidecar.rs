@@ -8,7 +8,10 @@
 //! Scope: this validates the encoding mechanism and Metaspace semantics. It is
 //! **not** a Mistral real-corpus parity claim, which is P0-5B and remains blocked
 //! on assets this host does not have.
-use rci_tokenizer::{DecodeOptions, EncodeOptions, HfBpeLimits, HfBpeTokenizer, HfToken, HfTokenKind, SpecialTokens, TokenId};
+use rci_tokenizer::{
+    DecodeOptions, EncodeOptions, HfBpeLimits, HfBpeTokenizer, HfToken, HfTokenKind, SpecialTokens,
+    TokenId,
+};
 
 /// Build the tokenizer from the committed `tokenizer.json` fixture.
 ///
@@ -18,7 +21,10 @@ use rci_tokenizer::{DecodeOptions, EncodeOptions, HfBpeLimits, HfBpeTokenizer, H
 /// constructs this fixture contains and rejects anything unexpected, so it cannot
 /// silently mis-read a different file.
 fn load_fixture() -> HfBpeTokenizer {
-    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/hf-bpe-tokenizer.json");
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/fixtures/hf-bpe-tokenizer.json"
+    );
     let text = std::fs::read_to_string(path).expect("tokenizer.json fixture is present");
     let value = json::parse(&text).expect("tokenizer.json fixture parses");
 
@@ -26,7 +32,11 @@ fn load_fixture() -> HfBpeTokenizer {
     assert_eq!(model.get("type").and_then(|v| v.as_str()), Some("BPE"));
 
     // Vocab: piece -> id.
-    let vocab = model.get("vocab").expect("vocab").as_object().expect("vocab object");
+    let vocab = model
+        .get("vocab")
+        .expect("vocab")
+        .as_object()
+        .expect("vocab object");
     let max_id = vocab
         .values()
         .map(|v| v.as_u64().expect("id") as usize)
@@ -44,7 +54,9 @@ fn load_fixture() -> HfBpeTokenizer {
         unknown: None,
     };
     for (id, slot) in pieces.iter_mut().enumerate() {
-        let Some((piece, _)) = slot.as_mut() else { continue };
+        let Some((piece, _)) = slot.as_mut() else {
+            continue;
+        };
         match piece.as_str() {
             "<unk>" => {
                 *slot = Some((piece.clone(), HfTokenKind::Unknown));
@@ -70,9 +82,15 @@ fn load_fixture() -> HfBpeTokenizer {
         .collect();
 
     // Merges: [[left, right], ...] in rank order; output id looked up in vocab.
-    let merges_json = model.get("merges").expect("merges").as_array().expect("merge array");
-    let lookup: std::collections::HashMap<&str, u32> =
-        vocab.iter().map(|(p, v)| (p.as_str(), v.as_u64().expect("id") as u32)).collect();
+    let merges_json = model
+        .get("merges")
+        .expect("merges")
+        .as_array()
+        .expect("merge array");
+    let lookup: std::collections::HashMap<&str, u32> = vocab
+        .iter()
+        .map(|(p, v)| (p.as_str(), v.as_u64().expect("id") as u32))
+        .collect();
     let mut merges = Vec::with_capacity(merges_json.len());
     for pair in merges_json {
         let parts = pair.as_array().expect("merge pair");
@@ -94,7 +112,10 @@ fn load_fixture() -> HfBpeTokenizer {
 
 /// Read `fixtures/hf-bpe-cases.json` and return `(text, ids)` captured by HF.
 fn captured_cases() -> Vec<(String, Vec<u32>)> {
-    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/hf-bpe-cases.json");
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/fixtures/hf-bpe-cases.json"
+    );
     let text = std::fs::read_to_string(path).expect("cases fixture is present");
     let value = json::parse(&text).expect("cases fixture parses");
     value
@@ -104,7 +125,12 @@ fn captured_cases() -> Vec<(String, Vec<u32>)> {
         .expect("cases array")
         .iter()
         .map(|case| {
-            let text = case.get("text").expect("text").as_str().expect("string").to_string();
+            let text = case
+                .get("text")
+                .expect("text")
+                .as_str()
+                .expect("string")
+                .to_string();
             let ids = case
                 .get("ids")
                 .expect("ids")
@@ -134,7 +160,10 @@ fn reproduces_hf_captured_ids() {
 
 #[test]
 fn fixture_is_labelled_captured_with_generator_version() {
-    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/hf-bpe-cases.json");
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/fixtures/hf-bpe-cases.json"
+    );
     let value = json::parse(&std::fs::read_to_string(path).expect("fixture")).expect("parses");
     let provenance = value.get("provenance").expect("provenance present");
     assert_eq!(
@@ -153,7 +182,10 @@ fn fixture_is_labelled_captured_with_generator_version() {
         .expect("generator_version recorded");
     assert!(!version.is_empty(), "generator_version must not be empty");
     // The fixture's own scope statement must not overclaim parity.
-    let scope = provenance.get("scope").and_then(|v| v.as_str()).expect("scope");
+    let scope = provenance
+        .get("scope")
+        .and_then(|v| v.as_str())
+        .expect("scope");
     assert!(
         scope.contains("NOT a claim") || scope.contains("not a claim"),
         "scope must disclaim real-corpus parity, got: {scope}"
@@ -171,7 +203,9 @@ fn decoding_matches_hf_including_its_leading_space_rule() {
         ("hello world", "hello world"),
     ];
     for (text, expected) in cases {
-        let ids = tokenizer.encode(text, EncodeOptions::default()).expect("encodes");
+        let ids = tokenizer
+            .encode(text, EncodeOptions::default())
+            .expect("encodes");
         let bytes = tokenizer
             .decode_bytes(&ids, DecodeOptions::default())
             .expect("decodes");
@@ -183,10 +217,12 @@ fn decoding_matches_hf_including_its_leading_space_rule() {
 #[test]
 fn empty_input_yields_no_tokens() {
     let tokenizer = load_fixture();
-    assert!(tokenizer
-        .encode("", EncodeOptions::default())
-        .expect("encodes")
-        .is_empty());
+    assert!(
+        tokenizer
+            .encode("", EncodeOptions::default())
+            .expect("encodes")
+            .is_empty()
+    );
 }
 
 #[test]
@@ -194,9 +230,13 @@ fn repeated_spaces_are_not_a_round_trip() {
     // Pinning the asymmetry: a future "fix" that makes encode/decode a strict
     // inverse would silently diverge from HF.
     let tokenizer = load_fixture();
-    let ids = tokenizer.encode("  hello  ", EncodeOptions::default()).expect("encodes");
+    let ids = tokenizer
+        .encode("  hello  ", EncodeOptions::default())
+        .expect("encodes");
     let decoded = String::from_utf8(
-        tokenizer.decode_bytes(&ids, DecodeOptions::default()).expect("decodes"),
+        tokenizer
+            .decode_bytes(&ids, DecodeOptions::default())
+            .expect("decodes"),
     )
     .expect("utf8");
     assert_ne!(decoded, "  hello  ", "HF does not round-trip double spaces");
@@ -233,15 +273,40 @@ fn merge_order_is_by_rank_not_by_score() {
     // Metaspace always injects `▁`, so the vocabulary must contain it for any
     // encode to succeed. Include it as a token that never participates in merges.
     let tokens = vec![
-        HfToken { piece: "\u{2581}".into(), kind: HfTokenKind::Normal },
-        HfToken { piece: "a".into(), kind: HfTokenKind::Normal },
-        HfToken { piece: "b".into(), kind: HfTokenKind::Normal },
-        HfToken { piece: "c".into(), kind: HfTokenKind::Normal },
-        HfToken { piece: "ab".into(), kind: HfTokenKind::Normal },
-        HfToken { piece: "bc".into(), kind: HfTokenKind::Normal },
-        HfToken { piece: "abc".into(), kind: HfTokenKind::Normal },
+        HfToken {
+            piece: "\u{2581}".into(),
+            kind: HfTokenKind::Normal,
+        },
+        HfToken {
+            piece: "a".into(),
+            kind: HfTokenKind::Normal,
+        },
+        HfToken {
+            piece: "b".into(),
+            kind: HfTokenKind::Normal,
+        },
+        HfToken {
+            piece: "c".into(),
+            kind: HfTokenKind::Normal,
+        },
+        HfToken {
+            piece: "ab".into(),
+            kind: HfTokenKind::Normal,
+        },
+        HfToken {
+            piece: "bc".into(),
+            kind: HfTokenKind::Normal,
+        },
+        HfToken {
+            piece: "abc".into(),
+            kind: HfTokenKind::Normal,
+        },
     ];
-    let specials = SpecialTokens { bos: None, eos: None, unknown: None };
+    let specials = SpecialTokens {
+        bos: None,
+        eos: None,
+        unknown: None,
+    };
 
     // Rank 0: (a, b) -> "ab"; rank 1: (ab, c) -> "abc". Greedy rank order gives
     // one token for the text "abc".
@@ -454,9 +519,8 @@ mod json {
                                     return Err("short \\u escape".into());
                                 };
                                 *pos += 1;
-                                let digit = h
-                                    .to_digit(16)
-                                    .ok_or_else(|| format!("bad hex {h:?}"))?;
+                                let digit =
+                                    h.to_digit(16).ok_or_else(|| format!("bad hex {h:?}"))?;
                                 code = code * 16 + digit;
                             }
                             out.push(

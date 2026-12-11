@@ -198,7 +198,11 @@ fn k_quant_tensor_types_report_super_block_geometry() {
         out.resize(out.len() + block_bytes as usize, 0);
         let info = parse(&out).expect("K tensor should parse");
         let parsed = info.tensors.first().expect("one tensor");
-        assert_eq!(parsed.tensor_type.block_bytes(), block_bytes, "type {type_id}");
+        assert_eq!(
+            parsed.tensor_type.block_bytes(),
+            block_bytes,
+            "type {type_id}"
+        );
         assert_eq!(
             parsed.tensor_type.block_elements(),
             block_elements,
@@ -209,7 +213,10 @@ fn k_quant_tensor_types_report_super_block_geometry() {
         // A row that is not a whole number of super-blocks must be refused.
         let mut bad = header(3, 1, 0);
         tensor(&mut bad, "quant", &[128], type_id, 0);
-        assert!(parse(&bad).is_err(), "type {type_id} accepted a partial block");
+        assert!(
+            parse(&bad).is_err(),
+            "type {type_id} accepted a partial block"
+        );
     }
 }
 

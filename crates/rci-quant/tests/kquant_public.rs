@@ -94,8 +94,7 @@ fn decode_row_matches_ggml_bit_for_bit() {
         for pattern in PATTERNS {
             let blocks = read(&format!("{tag}.{pattern}.blocks.bin"));
             let reference = expected(&format!("{tag}.{pattern}.decoded.bin"));
-            let matrix =
-                QuantMatrix::new(format, 1, width, &blocks).expect("matrix construction");
+            let matrix = QuantMatrix::new(format, 1, width, &blocks).expect("matrix construction");
 
             let mut row = vec![0.0f32; width];
             matrix
@@ -128,7 +127,10 @@ fn decode_block_rejects_a_buffer_narrower_than_the_block() {
             "{tag} accepted a 32-wide buffer for a 256-element block"
         );
         // And nothing was written on the way to the error.
-        assert!(too_small.iter().all(|v| *v == 0.0), "{tag} wrote before error");
+        assert!(
+            too_small.iter().all(|v| *v == 0.0),
+            "{tag} wrote before error"
+        );
     }
 }
 

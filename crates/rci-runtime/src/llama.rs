@@ -562,7 +562,7 @@ pub(crate) fn load_arch<R: Read + Seek>(
                     return Err(LlamaLoadError::Unsupported(format!(
                         "{}: {:?}; no quantized mapping",
                         m.name, other
-                    )))
+                    )));
                 }
             };
             let len =

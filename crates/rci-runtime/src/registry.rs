@@ -119,7 +119,7 @@ pub fn load_architecture<R: Read + Seek>(
             return Err(RegistryError::Load(LlamaLoadError::Unsupported(format!(
                 "no executable adapter for architecture {}",
                 other.as_str()
-            ))))
+            ))));
         }
     })
 }
@@ -173,11 +173,7 @@ pub fn load_checkpoint<R: Read + Seek>(
         // ArchitectureId is non-exhaustive. A catalogue entry naming an
         // architecture this build cannot execute is a catalogue/dispatch
         // mismatch; fail closed instead of falling through to a working loader.
-        other => {
-            return Err(RegistryError::CatalogueMismatch(
-                other.as_str(),
-            ))
-        }
+        other => return Err(RegistryError::CatalogueMismatch(other.as_str())),
     };
     check_loaded(entry, &model, options)?;
     Ok(LoadedCheckpoint {
