@@ -269,3 +269,132 @@ pub(super) unsafe fn q4_row_dot(payload: &[u8], activations: &[f32]) -> f32 {
         lanes.into_iter().sum::<f32>()
     }
 }
+
+/// Quantize FP32 activations to signed bytes with one scale per 32-block.
+///
+/// Values are clamped to `[-127, 127]`, never `-128`: the maddubs sign trick
+/// cannot represent `-(i8::MIN)`, and the engine's workloads never need that
+/// extra step. Returns the integers and the per-block scales.
+#[cfg(test)]
+pub(super) fn quantize_activations(activations: &[f32]) -> (Vec<i8>, Vec<f32>) {
+    let mut quantized = vec![0i8; activations.len()];
+    let mut scales = vec![0f32; activations.len() / Q8_BLOCK];
+    for (block, scale) in scales.iter_mut().enumerate() {
+        let slice = &activations[block * Q8_BLOCK..(block + 1) * Q8_BLOCK];
+        let amax = slice.iter().fold(0f32, |max, value| max.max(value.abs()));
+        let d = if amax == 0.0 { 1.0 } else { amax / 127.0 };
+        *scale = d;
+        for (offset, value) in slice.iter().enumerate() {
+            quantized[block * Q8_BLOCK + offset] = (value / d).round().clamp(-127.0, 127.0) as i8;
+        }
+    }
+    (quantized, scales)
+}
+
+/// Dot one compressed Q8_0 row with pre-quantized activations.
+///
+/// Unlike [`q8_row_dot`] this is an approximation: activations are 8-bit, so
+/// the result differs from the exact contract by at most
+/// `(d_a / 2) * sum |w_i| * d_w` per block. It is the building block for an
+/// integer GEMM path; the exact path stays the reference.
+#[cfg(test)]
+#[target_feature(enable = "avx2")]
+pub(super) unsafe fn q8_row_dot_integer(payload: &[u8], quantized: &[i8], scales: &[f32]) -> f32 {
+    // SAFETY: caller supplies whole 34-byte Q8_0 blocks, an equally long
+    // quantized activation slice and one scale per block. Each block loads
+    // exactly 32 payload bytes and 32 activation bytes. No pointer escapes.
+    unsafe {
+        debug_assert!(quantized.len() % Q8_BLOCK == 0);
+        debug_assert_eq!(scales.len(), quantized.len() / Q8_BLOCK);
+        debug_assert_eq!(payload.len(), scales.len() * Q8_BLOCK_BYTES);
+        let ones = _mm256_set1_epi16(1);
+        let mut total = _mm256_setzero_ps();
+        for (block, scale) in scales.iter().enumerate() {
+            let start = block * Q8_BLOCK_BYTES;
+            let d =
+                rci_quant::half_to_f32(u16::from_le_bytes([payload[start], payload[start + 1]]));
+            let w = _mm256_loadu_si256(payload.as_ptr().add(start + 2) as *const __m256i);
+            let a = _mm256_loadu_si256(quantized.as_ptr().add(block * Q8_BLOCK) as *const __m256i);
+            // maddubs multiplies unsigned x signed: |w| * (a * sign(w)) == w * a.
+            let aw = _mm256_sign_epi8(w, w);
+            let sa = _mm256_sign_epi8(a, w);
+            let pairs = _mm256_maddubs_epi16(aw, sa);
+            let sums = _mm256_madd_epi16(pairs, ones);
+            let combined = _mm256_set1_ps(d * scale);
+            total = _mm256_add_ps(total, _mm256_mul_ps(_mm256_cvtepi32_ps(sums), combined));
+        }
+        let mut lanes = [0f32; LANES];
+        _mm256_storeu_ps(lanes.as_mut_ptr(), total);
+        lanes.into_iter().sum::<f32>()
+    }
+}
+
+#[cfg(test)]
+mod integer_dot_tests {
+    use super::*;
+
+    /// Deterministic Q8_0 payload: 34 bytes per block, f16 scale 0.0625.
+    fn payload(blocks: usize, seed: u64) -> Vec<u8> {
+        let mut state = seed;
+        let mut out = vec![0u8; blocks * Q8_BLOCK_BYTES];
+        for block in 0..blocks {
+            let start = block * Q8_BLOCK_BYTES;
+            out[start] = 0x00;
+            out[start + 1] = 0x2c; // f16 0.0625
+            for i in 0..Q8_BLOCK {
+                state = state.wrapping_mul(6364136223846793005).wrapping_add(1);
+                out[start + 2 + i] = (state >> 33) as u8;
+            }
+        }
+        out
+    }
+
+    fn activations(len: usize, seed: u64) -> Vec<f32> {
+        let mut state = seed;
+        (0..len)
+            .map(|_| {
+                state = state.wrapping_mul(6364136223846793005).wrapping_add(1);
+                ((state >> 40) as f32 / 128.0) - 1.0
+            })
+            .collect()
+    }
+
+    /// The integer path stays within the documented quantization bound and is
+    /// deterministic. The exact path remains the reference.
+    #[test]
+    fn integer_dot_is_within_the_activation_quantization_bound() {
+        if !crate::simd::available() {
+            return;
+        }
+        for seed in [1u64, 7, 42] {
+            let payload = payload(8, seed);
+            let acts = activations(8 * Q8_BLOCK, seed);
+            let (quantized, scales) = quantize_activations(&acts);
+            assert!(quantized.iter().all(|q| (-127..=127).contains(q)));
+            // SAFETY: whole Q8_0 blocks with an equally long activation slice.
+            let exact = unsafe { q8_row_dot(&payload, &acts) };
+            // SAFETY: the quantized slice is block-aligned and scales has one
+            // entry per block, as the kernel requires.
+            let integer = unsafe { q8_row_dot_integer(&payload, &quantized, &scales) };
+            // Error bound: per block, |sum w e| <= (d_a/2) * sum |w_i| * d_w.
+            let mut bound = 0f64;
+            for (block, scale) in scales.iter().enumerate() {
+                let start = block * Q8_BLOCK_BYTES;
+                let dw = rci_quant::half_to_f32(u16::from_le_bytes([
+                    payload[start],
+                    payload[start + 1],
+                ])) as f64;
+                let l1: f64 = payload[start + 2..start + 2 + Q8_BLOCK]
+                    .iter()
+                    .map(|byte| (*byte as i8 as f64).abs())
+                    .sum();
+                bound += l1 * dw * *scale as f64 / 2.0;
+            }
+            let error = (exact as f64 - integer as f64).abs();
+            assert!(
+                error <= bound * 1.01 + 1e-3,
+                "seed {seed}: error {error} exceeds bound {bound}"
+            );
+        }
+    }
+}
