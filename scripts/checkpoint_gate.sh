@@ -21,10 +21,10 @@ ok()  { echo "  PASS  $*"; }
 bad() { echo "  FAIL  $*"; fail=1; }
 pend(){ echo "  PENDING  $*"; }
 
-CHECKPOINT_COMMIT="55281bd50e5ae9b50b19fbcf1459241f101c09f0"
-CHECKPOINT_TREE="4bc0ad631cf60895c791b8f3b447ea606244103b"
-SOURCE_FP="4f7a6a96ed1d0ebdee02571d9852a8443713fa21b29d3cb8b8796665c5e4146d"
-V3_AGG="6a30823fdbf1b92aa7937e8c97d470f92e399c1cbeb15f06c785e7e0bcd924d6"
+CHECKPOINT_COMMIT="d1f65137dba7134c74f327833f6910378032adb2"
+CHECKPOINT_TREE="a689b1d30a6c1cf377013b0eb8d3f9c73fba4d8b"
+SOURCE_FP="869a0e156e1b33afe32b1a23aec7610baa390124c26590ba5eac9c4f74877d7c"
+V3_AGG="8effac1c12f70be64be7fb6a1c062d7621a9e34a78ccce451ef003a7b136cfe8"
 
 echo "== checkpoint commit exists in this history =="
 if git cat-file -e "${CHECKPOINT_COMMIT}^{commit}" 2>/dev/null; then
@@ -79,21 +79,24 @@ done
   || bad "tags exist; publication requires explicit authorization"
 
 echo "== the outstanding evidence gaps are still classified honestly =="
-# Assert the negative: nobody may promote either gap to Validated without evidence.
-# P0-5B is Failed (asset obtained, implementation gap measured) - not Deferred, and
-# emphatically not Validated. Codestral is still blocked on assets.
-grep -qE 'P0-5B \| \*\*Failed\*\*' docs/API_BASELINE_PROVENANCE.md \
-  && ok "P0-5B recorded as Failed (not Validated)" \
-  || bad "P0-5B is no longer recorded as Failed"
+# Assert the classification is honest. P0-5B is Verified (84/84 against the
+# pinned asset), never Validated: the corpus is partly reconstructed and the
+# asset is not committed. Codestral is still blocked on assets.
+grep -qE 'P0-5B \| \*\*Verified\*\*' docs/API_BASELINE_PROVENANCE.md \
+  && ok "P0-5B recorded as Verified (not Validated)" \
+  || bad "P0-5B is no longer recorded as Verified"
 grep -qE 'Codestral.*[Dd]eferred' docs/API_BASELINE_PROVENANCE.md \
   && ok "Codestral logits recorded as Deferred" \
   || bad "Codestral logits no longer recorded as Deferred"
-# The P0-5B record must still carry its measured numbers, so the failure cannot be
-# softened into a vague note later.
+# The P0-5B record must keep both the historical failure numbers and the measured
+# closure, so neither the failure nor the fix can be softened into a vague note.
 grep -qE '50/84|50-51 of 84' docs/P0_5B_TOKENIZER_PARITY.md \
-  && ok "P0-5B record retains its measured parity numbers" \
-  || bad "docs/P0_5B_TOKENIZER_PARITY.md is missing the measured parity numbers"
-pend "P0-5B real Mistral corpus parity: FAILED - engine reproduces 50-51/84; see docs/P0_5B_TOKENIZER_PARITY.md"
+  && ok "P0-5B record retains its historical failure numbers" \
+  || bad "docs/P0_5B_TOKENIZER_PARITY.md is missing the historical failure numbers"
+grep -qE '84/84' docs/P0_5B_TOKENIZER_PARITY.md \
+  && ok "P0-5B record carries the measured 84/84 closure" \
+  || bad "docs/P0_5B_TOKENIZER_PARITY.md is missing the 84/84 measurement"
+pend "P0-5B real Mistral corpus parity: VERIFIED 84/84 (not Validated); see docs/P0_5B_TOKENIZER_PARITY.md"
 
 echo
 echo "== aarch64 emulation is not promoted to hardware validation =="
@@ -120,4 +123,4 @@ if [ "$fail" -ne 0 ]; then
   echo "CHECKPOINT GATE: FAIL"
   exit 1
 fi
-echo "CHECKPOINT GATE: PASS (P0-5B FAILED, Codestral PENDING; release not validated)"
+echo "CHECKPOINT GATE: PASS (P0-5B VERIFIED, Codestral PENDING; release not validated)"
