@@ -21,9 +21,9 @@ ok()  { echo "  PASS  $*"; }
 bad() { echo "  FAIL  $*"; fail=1; }
 pend(){ echo "  PENDING  $*"; }
 
-CHECKPOINT_COMMIT="d623950f14aca881536763a06cbef2dbd6fa245b"
-CHECKPOINT_TREE="14e53178e653470fa065fa72c4264cfea7c01908"
-SOURCE_FP="02245d295fdd42382c8dcab23c2986434e996927f84506cb0253eaa423ae4408"
+CHECKPOINT_COMMIT="91ed4cf4da2feee202bee4834511c7d1e5911c43"
+CHECKPOINT_TREE="bcbb66f789715119fbe38e632561be3bf55e58d9"
+SOURCE_FP="0e0f6eed703cf76debafc5dcf6001546b8a4530754fa3747c7dd9a633f5c0164"
 V3_AGG="8effac1c12f70be64be7fb6a1c062d7621a9e34a78ccce451ef003a7b136cfe8"
 
 echo "== checkpoint commit exists in this history =="
