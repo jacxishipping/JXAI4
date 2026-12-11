@@ -124,9 +124,11 @@ m = re.search(r'Current inventory:\s*(\d+) public enums,\s*(\d+) classified exte
 if not m:
     print('MISSING'); raise SystemExit
 live, ext, closed = map(int, m.groups())
-# The 29/37 split from P0-3 must survive; the live total may grow with
-# classified additions from later tasks.
-print('OK' if (ext, closed) == (29, 37) else f'MISMATCH {ext}/{closed}')
+# The 29 extensible enums from P0-3 must survive unchanged. The closed count may
+# grow with classified additions from later tasks (the audit script is the
+# classifier), but may never shrink: that would mean an enum was removed or
+# reclassified as extensible without review.
+print('OK' if ext == 29 and closed >= 37 else f'MISMATCH {ext}/{closed}')
 ")
 [ "$policy" = "OK" ] && ok "policy states the 29/37 split (live total may grow)" \
   || bad "policy inventory line missing/stale ($policy)"

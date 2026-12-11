@@ -14,10 +14,12 @@
 //!   first). HF BPE merges by **rank** (lowest rank first). Those orders differ,
 //!   and a score-based implementation cannot reproduce a rank-based vocabulary.
 //!
-//! Scope of fidelity: BPE `model` with optional `unk_token`, and a `Metaspace`
-//! pre-tokenizer/decoder. Any other pre-tokenizer, normalizer, or model type is a
-//! named error rather than a silent approximation, because guessing here yields
-//! plausible token ids that are wrong.
+//! Scope of fidelity: BPE `model` with optional `unk_token`, an optional
+//! `Sequence[Prepend, Replace]` metaspace normalizer, a `Metaspace` or `null`
+//! pre-tokenizer, and a `Metaspace`/`Strip` decoder. Any other pre-tokenizer,
+//! normalizer, or model type is a named error rather than a silent
+//! approximation, because guessing here yields plausible token ids that are
+//! wrong.
 //!
 //! Decoding is not a strict inverse of encoding. HF's Metaspace decoder removes
 //! exactly one leading space after mapping `▁` to a space, so `"  hello  "`
@@ -29,6 +31,51 @@ use std::collections::HashMap;
 
 /// Metaspace's visible-space character.
 const METASPACE: char = '\u{2581}';
+
+/// How `prepend_scheme` adds the `▁` marker: before the first piece, or before
+/// every piece.
+///
+/// HF's `Metaspace` prepends `▁` as part of pre-tokenization. `always` does it
+/// for every piece; `first` does it only for the first, and only when the text
+/// does not already start with `▁`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum HfPrependScheme {
+    /// `prepend_scheme="always"` (HF's default).
+    Always,
+    /// `prepend_scheme="first"`.
+    First,
+    /// `prepend_scheme="never"`: no marker is added.
+    Never,
+}
+
+/// The normalizer shapes this engine implements.
+///
+/// Applied before pre-tokenization. Only these are accepted: anything else
+/// changes the text, and approximating it yields plausible but wrong ids.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum HfNormalizer {
+    /// `Sequence[Prepend("▁"), Replace(" ", "▁")]`, in that order, both
+    /// unconditional - the Mistral pre-#158 pipeline.
+    PrependThenReplaceMetaspace,
+}
+
+impl HfNormalizer {
+    fn apply(self, text: &mut String) {
+        match self {
+            Self::PrependThenReplaceMetaspace => {
+                // Prepend runs first and is unconditional: text already
+                // starting with `▁` gains a second one.
+                let replaced: String = text
+                    .chars()
+                    .map(|ch| if ch == ' ' { METASPACE } else { ch })
+                    .collect();
+                text.clear();
+                text.push(METASPACE);
+                text.push_str(&replaced);
+            }
+        }
+    }
+}
 
 /// How a vocabulary entry participates in encoding and decoding.
 ///
@@ -82,6 +129,41 @@ struct HfMerge {
     output: u32,
 }
 
+/// The normalization/pre-tokenization/decoding options a `tokenizer.json`
+/// declares, as far as this engine implements them.
+///
+/// [`HfPipeline::default`] is the shape the original Metaspace-only fixtures
+/// encoded: no normalizer, a splitting Metaspace pre-tokenizer that always
+/// prepends, a leading-space-stripping decoder, and no byte fallback.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct HfPipeline {
+    /// Normalizer applied before pre-tokenization.
+    pub normalizer: Option<HfNormalizer>,
+    /// Whether a `Metaspace` pre-tokenizer is present (`false` for `null`).
+    pub metaspace: bool,
+    /// How `▁` is prepended to pieces.
+    pub prepend_scheme: HfPrependScheme,
+    /// Whether Metaspace splits on every `▁`.
+    pub split: bool,
+    /// Whether the decoder removes one leading space.
+    pub strip_leading_space: bool,
+    /// Whether unknown bytes encode as `<0xXX>` tokens instead of `unk`.
+    pub byte_fallback: bool,
+}
+
+impl Default for HfPipeline {
+    fn default() -> Self {
+        Self {
+            normalizer: None,
+            metaspace: true,
+            prepend_scheme: HfPrependScheme::Always,
+            split: true,
+            strip_leading_space: true,
+            byte_fallback: false,
+        }
+    }
+}
+
 /// HF BPE tokenizer with Metaspace pre-tokenization.
 #[derive(Debug)]
 pub struct HfBpeTokenizer {
@@ -94,6 +176,10 @@ pub struct HfBpeTokenizer {
     unknown: Option<u32>,
     limits: HfBpeLimits,
     retained: usize,
+    pipeline: HfPipeline,
+    /// Literal added tokens matched in input text before pre-tokenization,
+    /// longest piece first.
+    added: Vec<(String, u32)>,
 }
 
 fn invalid(reason: &'static str) -> TokenizerError {
@@ -122,6 +208,23 @@ impl HfBpeTokenizer {
         merges: Vec<((u32, u32), u32)>,
         specials: SpecialTokens,
         limits: HfBpeLimits,
+    ) -> Result<Self, TokenizerError> {
+        Self::with_pipeline(tokens, merges, specials, limits, HfPipeline::default())
+    }
+
+    /// Build with an explicit normalization/pre-tokenization pipeline.
+    ///
+    /// [`HfBpeTokenizer::new`] is this with no normalizer, `prepend_scheme`
+    /// `always`, splitting on, and a leading-space-stripping decoder.
+    /// `strip_leading_space` mirrors HF's `Strip(content=" ", start=1, stop=0)`
+    /// decoder: exactly one leading space is removed, and only when the
+    /// declaration says so.
+    pub fn with_pipeline(
+        tokens: Vec<HfToken>,
+        merges: Vec<((u32, u32), u32)>,
+        specials: SpecialTokens,
+        limits: HfBpeLimits,
+        pipeline: HfPipeline,
     ) -> Result<Self, TokenizerError> {
         limit("vocabulary entries", tokens.len(), limits.max_vocabulary)?;
         limit("merge entries", merges.len(), limits.max_merges)?;
@@ -176,6 +279,17 @@ impl HfBpeTokenizer {
             }
         }
 
+        // Control tokens are matched literally in input text before
+        // pre-tokenization, as HF's added vocabulary does. Longest first, so a
+        // token that is a prefix of another never wins at the same position.
+        let mut added: Vec<(String, u32)> = tokens
+            .iter()
+            .enumerate()
+            .filter(|(_, token)| token.kind == HfTokenKind::Control)
+            .map(|(id, token)| (token.piece.clone(), id as u32))
+            .collect();
+        added.sort_by(|a, b| b.0.len().cmp(&a.0.len()).then(a.0.cmp(&b.0)));
+
         Ok(Self {
             vocabulary,
             tokens,
@@ -184,6 +298,8 @@ impl HfBpeTokenizer {
             unknown,
             limits,
             retained,
+            pipeline,
+            added,
         })
     }
 
@@ -202,47 +318,74 @@ impl HfBpeTokenizer {
     pub fn token(&self, id: TokenId) -> Result<&HfToken, TokenizerError> {
         self.tokens
             .get(id.0 as usize)
-            .ok_or(TokenizerError::InvalidToken {
-                index: None,
-                id,
-            })
+            .ok_or(TokenizerError::InvalidToken { index: None, id })
     }
 
-    /// Split text into Metaspace pre-tokenized pieces.
+    /// Split text into pre-tokenized pieces: normalize, then Metaspace.
     ///
-    /// The rule, verified against the real HF library rather than assumed:
-    /// replace every space with `▁`, prepend one `▁` unconditionally, then split
-    /// so that each `▁` begins a new piece. Consecutive spaces therefore produce
-    /// standalone `▁` pieces.
+    /// The order matches HF. The normalizer rewrites the text first. `Metaspace`
+    /// then replaces every space with `▁`, splits on `▁` (`split=true`) or keeps
+    /// the text whole (`split=false`), and finally `prepend_scheme` ensures the
+    /// first or every piece starts with `▁`. With no pre-tokenizer (`null`), the
+    /// normalized text is one piece and no marker is added.
     fn pre_tokenize(&self, text: &str) -> Vec<String> {
         if text.is_empty() {
             return Vec::new();
         }
-        // Replace spaces first, then prepend `▁` only if the result does not
-        // already begin with one. Prepending unconditionally would double the
-        // marker on text that starts with a space ("  hello  " gained a third
-        // leading `▁`), which is a real divergence from HF.
-        let mut replaced = String::with_capacity(text.len() + 1);
-        for ch in text.chars() {
-            replaced.push(if ch == ' ' { METASPACE } else { ch });
+        let mut normalized = text.to_string();
+        if let Some(normalizer) = self.pipeline.normalizer {
+            normalizer.apply(&mut normalized);
         }
-        if !replaced.starts_with(METASPACE) {
-            replaced.insert(0, METASPACE);
+        if !self.pipeline.metaspace {
+            return vec![normalized];
         }
-        let mut pieces = Vec::new();
-        let mut start = 0usize;
-        for (offset, ch) in replaced.char_indices() {
-            if offset == 0 || ch != METASPACE {
-                continue;
+        let replaced: String = normalized
+            .chars()
+            .map(|ch| if ch == ' ' { METASPACE } else { ch })
+            .collect();
+        let mut pieces = if self.pipeline.split {
+            let mut pieces = Vec::new();
+            let mut start = 0usize;
+            for (offset, ch) in replaced.char_indices() {
+                if offset == 0 || ch != METASPACE {
+                    continue;
+                }
+                pieces.push(replaced[start..offset].to_string());
+                start = offset;
             }
-            pieces.push(replaced[start..offset].to_string());
-            start = offset;
+            pieces.push(replaced[start..].to_string());
+            pieces
+        } else {
+            vec![replaced]
+        };
+        // `prepend_scheme` runs on the split result: it only adds a marker when
+        // the piece does not already start with one.
+        let prepend = |piece: &mut String| {
+            if !piece.starts_with(METASPACE) {
+                piece.insert(0, METASPACE);
+            }
+        };
+        match self.pipeline.prepend_scheme {
+            HfPrependScheme::Always => pieces.iter_mut().for_each(&prepend),
+            HfPrependScheme::First => {
+                if let Some(first) = pieces.first_mut() {
+                    prepend(first);
+                }
+            }
+            HfPrependScheme::Never => {}
         }
-        pieces.push(replaced[start..].to_string());
         pieces
     }
 
     /// Apply rank-ordered merges to one piece, emitting token ids.
+    /// Pre-tokenize and encode one segment of input text.
+    fn encode_segment(&self, text: &str, output: &mut Vec<TokenId>) -> Result<(), TokenizerError> {
+        for piece in self.pre_tokenize(text) {
+            self.encode_piece(&piece, output)?;
+        }
+        Ok(())
+    }
+
     fn encode_piece(&self, piece: &str, output: &mut Vec<TokenId>) -> Result<(), TokenizerError> {
         let mut symbols: Vec<u32> = Vec::new();
         symbols
@@ -255,12 +398,27 @@ impl HfBpeTokenizer {
             let text = ch.encode_utf8(&mut buf);
             match self.index.get(text) {
                 Some(id) => symbols.push(*id),
-                None => match self.unknown {
-                    // Deterministic unk substitution, named by policy rather than
-                    // silently dropping the character.
-                    Some(unk) => symbols.push(unk),
-                    None => return Err(invalid("character is outside the vocabulary and no unk token is declared")),
-                },
+                None => {
+                    // Byte fallback: an out-of-vocabulary character is emitted as
+                    // one `<0xXX>` token per UTF-8 byte, which is how HF encodes
+                    // control characters and unseen scripts. Only when every byte
+                    // token exists; otherwise the unk policy applies.
+                    let byte_ids = self.byte_fallback_ids(ch);
+                    if let Some(ids) = byte_ids {
+                        symbols.extend(ids);
+                    } else {
+                        match self.unknown {
+                            // Deterministic unk substitution, named by policy rather
+                            // than silently dropping the character.
+                            Some(unk) => symbols.push(unk),
+                            None => {
+                                return Err(invalid(
+                                    "character is outside the vocabulary and no unk token is declared",
+                                ));
+                            }
+                        }
+                    }
+                }
             }
         }
         // Repeatedly merge the lowest-rank adjacent pair. Rank order is the
@@ -287,8 +445,28 @@ impl HfBpeTokenizer {
         Ok(())
     }
 
+    /// `<0xXX>` ids for each UTF-8 byte of `ch`, or `None` unless byte fallback
+    /// is enabled and every byte token exists in the vocabulary.
+    fn byte_fallback_ids(&self, ch: char) -> Option<Vec<u32>> {
+        if !self.pipeline.byte_fallback {
+            return None;
+        }
+        let mut buf = [0u8; 4];
+        let bytes = ch.encode_utf8(&mut buf).as_bytes();
+        let mut ids = Vec::with_capacity(bytes.len());
+        for byte in bytes {
+            let piece = format!("<0x{byte:02X}>");
+            ids.push(*self.index.get(&piece)?);
+        }
+        Some(ids)
+    }
+
     /// Encode text. BOS/EOS insertion follows the caller's `EncodeOptions`.
-    pub fn encode(&self, text: &str, options: EncodeOptions) -> Result<Vec<TokenId>, TokenizerError> {
+    pub fn encode(
+        &self,
+        text: &str,
+        options: EncodeOptions,
+    ) -> Result<Vec<TokenId>, TokenizerError> {
         limit("input bytes", text.len(), self.limits.max_input_bytes)?;
         if options.add_bos && self.vocabulary.specials().bos.is_none() {
             return Err(TokenizerError::MissingSpecial("BOS"));
@@ -300,9 +478,30 @@ impl HfBpeTokenizer {
         if options.add_bos {
             output.push(self.vocabulary.specials().bos.expect("validated BOS"));
         }
-        for piece in self.pre_tokenize(text) {
-            self.encode_piece(&piece, &mut output)?;
+        // Added tokens split the input first: they are emitted literally and
+        // the text between them goes through the normal pipeline.
+        let mut start = 0usize;
+        let mut at = 0usize;
+        while at < text.len() {
+            if !text.is_char_boundary(at) {
+                at += 1;
+                continue;
+            }
+            match self
+                .added
+                .iter()
+                .find(|(piece, _)| text[at..].starts_with(piece.as_str()))
+            {
+                Some((piece, id)) => {
+                    self.encode_segment(&text[start..at], &mut output)?;
+                    output.push(TokenId(*id));
+                    at += piece.len();
+                    start = at;
+                }
+                None => at += 1,
+            }
         }
+        self.encode_segment(&text[start..], &mut output)?;
         if options.add_eos {
             output.push(self.vocabulary.specials().eos.expect("validated EOS"));
         }
@@ -322,29 +521,29 @@ impl HfBpeTokenizer {
     ) -> Result<Vec<u8>, TokenizerError> {
         self.vocabulary.validate(ids, options.max_tokens)?;
         let mut out: Vec<u8> = Vec::new();
-        let mut started = false;
         for id in ids {
             let token = &self.tokens[id.0 as usize];
             match token.kind {
                 HfTokenKind::Control | HfTokenKind::Unknown if options.skip_special_tokens => {
-                    continue
+                    continue;
                 }
                 HfTokenKind::Control | HfTokenKind::Unknown => {
                     out.extend_from_slice(token.piece.as_bytes());
                 }
                 HfTokenKind::Normal | HfTokenKind::UserDefined => {
+                    // Byte-fallback tokens hold a raw byte, not their `<0xXX>`
+                    // spelling; HF's ByteFallback decoder turns them back into
+                    // bytes before UTF-8 reassembly.
+                    if self.pipeline.byte_fallback {
+                        if let Some(byte) = parse_byte_token(&token.piece) {
+                            out.push(byte);
+                            continue;
+                        }
+                    }
                     for ch in token.piece.chars() {
                         let mapped = if ch == METASPACE { ' ' } else { ch };
                         let mut buf = [0u8; 4];
-                        let text = mapped.encode_utf8(&mut buf).as_bytes();
-                        let mut slice = text;
-                        if !started {
-                            started = true;
-                            if let Some(rest) = slice.strip_prefix(b" ") {
-                                slice = rest;
-                            }
-                        }
-                        out.extend_from_slice(slice);
+                        out.extend_from_slice(mapped.encode_utf8(&mut buf).as_bytes());
                     }
                 }
             }
@@ -355,6 +554,25 @@ impl HfBpeTokenizer {
                 });
             }
         }
+        // HF's Strip(content=" ", start=1, stop=0) runs on the whole decoded
+        // string: exactly one leading space, if present. Doing this per token
+        // would diverge when a control token precedes the first `▁`.
+        if self.pipeline.strip_leading_space && out.starts_with(b" ") {
+            out.remove(0);
+        }
         Ok(out)
     }
+}
+
+/// The byte a `<0xXX>` token stands for, if the piece has exactly that shape.
+fn parse_byte_token(piece: &str) -> Option<u8> {
+    let hex = piece.strip_prefix("<0x")?.strip_suffix('>')?;
+    if hex.len() != 2
+        || !hex
+            .chars()
+            .all(|c| c.is_ascii_uppercase() || c.is_ascii_digit())
+    {
+        return None;
+    }
+    u8::from_str_radix(hex, 16).ok()
 }

@@ -59,10 +59,11 @@ external specification and cannot be extended by this project.
 either "extensible: annotated because <domain>" or "closed: exhaustive because
 <reason>". A reviewer must be able to reject an enum that states neither.
 
-Current inventory: 68 public enums, 29 classified extensible, 37 closed, and 2
-closed additions introduced after the P0-3 annotation set (P0-4's `ProfileKind`
-and `SidecarError`). The 29/37 split is unchanged: no enum added since P0-3 is
-annotated, and no pre-existing enum changed its classification.
+Current inventory: 72 public enums, 29 classified extensible, 43 closed. The
+29 extensible are frozen by the P0-3 split; the closed count grows only with
+documented additions (P0-4's `ProfileKind` and `SidecarError`, P0-5B's
+`HfNormalizer` and `HfPrependScheme`). No enum added since P0-3 is annotated, and
+no pre-existing enum changed its classification.
 Regenerate with `scripts/audit_public_enums.py`; do not hand-count.
 
 ### Why this is a breaking change, not a free hardening

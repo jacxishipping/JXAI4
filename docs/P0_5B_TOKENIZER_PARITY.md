@@ -127,3 +127,47 @@ re-deriving behaviour by hand, so the comparison does not depend on trusting
 either this crate or a transcription. It needs the repo's pinned qualification
 interpreter (`target/qualification-env/bin/python`, see
 `docs/W2_RESEARCH.md:22-26`).
+
+## 8. Closure attempt: engine fixed, 84/84 reproduced (2026-12-11)
+
+Status: **engine parity reached on the pinned asset.** This section is an
+addition; nothing above is rewritten. The release gate is still the owner's
+decision, and `3.0.0` remains untagged here.
+
+The pre-#158 asset was obtained again and its sha256 re-checked against section
+1 (`fc4f0bd7...f25fc`). The oracle (`tokenizers` 0.22.2) reproduces **84/84**
+reference rows with `add_special_tokens=False` on that asset, confirming the
+baseline is correct before grading the engine.
+
+### Defects fixed
+
+| # | Defect | Fix |
+|---|---|---|
+| 1 | `pre_tokenizer: null` rejected | Accepted: no split, no `▁` prepend |
+| 2 | `prepend_scheme: "first"` / `split: false` rejected | Both accepted; `prepend_scheme` is applied after the split, as HF does |
+| 3 | `Sequence[Prepend, Replace]` normalizer rejected | Accepted exactly, in order, `Prepend` unconditional |
+| 4 | `TemplateProcessing` post-processor rejected | Accepted only when its single template is `$A`, `<bos> $A`, `$A <eos>` or `<bos> $A <eos>` and the special id is the declared BOS/EOS; never evaluated (`EncodeOptions` controls BOS/EOS) |
+| 5 | `byte_fallback: true` ignored: unknown bytes became `unk` | Byte tokens `<0xXX>` are emitted per UTF-8 byte, and decoded back to bytes |
+| 6 | Added tokens not matched in input text | Control tokens are matched literally (longest first) before pre-tokenization |
+| 7 | `Strip` applied per token | Applied once to the whole decoded string, matching HF |
+
+### Measured
+
+`crates/rci-runtime/tests/mistral_tokenizer_parity.rs` is ignored by default and
+requires `RCI_MISTRAL_TOKENIZER` (pinned by hash, no re-baseline) and
+`RCI_MISTRAL_TOKENIZER_ROWS`. With both set:
+
+- **84/84 encode rows match**, including added-token and byte-fallback rows.
+- Decode vectors captured from HF match for control-token prefixes, byte
+  reassembly and leading-space stripping.
+
+### What this does not claim
+
+- No Mistral *inference* validation: a tokenizer is not a model.
+- No aarch64-hardware validation: the suite ran under qemu user emulation.
+- The reference corpus text is still not retained; the reconstruction caveat in
+  `audit/tokenizer_diff_results.json` stands even though the oracle reproduces
+  every row.
+- A new engineering checkpoint (section 6, step 5) has not been recorded; the
+  previous checkpoint is invalidated by the source change and the release gate
+  stays closed until the owner records one.

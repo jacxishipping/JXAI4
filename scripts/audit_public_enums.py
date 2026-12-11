@@ -69,6 +69,11 @@ CLOSED_FIXED_VOCAB = [
     # roles (Normal, Control, Unknown) that the HF BPE engine branches on; a fourth
     # would mean a new kind of token, not a new variant of an existing kind.
     "HfTokenKind",
+    # P0-5B: the shapes of the HF pipeline this engine implements. Both are closed
+    # sets: a new normalizer or prepend scheme is a new capability that changes
+    # token ids, so it must be an explicit, reviewed addition - never a wildcard
+    # match silently taking a default.
+    "HfNormalizer", "HfPrependScheme",
 ]
 
 # Tier 1 = this release's gates (A1/A2/A3) force these open. Tier 2 = the

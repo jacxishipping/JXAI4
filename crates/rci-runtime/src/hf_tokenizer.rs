@@ -13,7 +13,10 @@
 //!    verified.
 //! 2. No silent fallback. A malformed sidecar is an error, never a downgrade.
 use crate::tokenizer_sidecar::{SidecarError, VerifiedSidecar};
-use rci_tokenizer::{HfBpeLimits, HfBpeTokenizer, HfToken, HfTokenKind, SpecialTokens, TokenId};
+use rci_tokenizer::{
+    HfBpeLimits, HfBpeTokenizer, HfNormalizer, HfPipeline, HfPrependScheme, HfToken, HfTokenKind,
+    SpecialTokens, TokenId,
+};
 use serde_json::Value;
 use std::path::Path;
 
@@ -39,6 +42,8 @@ pub enum HfLoadError {
     /// The post-processor was not the supported `None` or a template this loader
     /// refuses to evaluate.
     UnsupportedPostProcessor { found: String },
+    /// The decoder is not one whose output semantics this engine implements.
+    UnsupportedDecoder { found: String },
     /// The vocabulary is structurally invalid.
     InvalidVocabulary { reason: String },
     /// The tokenizer engine rejected the assembled vocabulary.
@@ -49,15 +54,34 @@ pub enum HfLoadError {
 impl std::fmt::Display for HfLoadError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::Read { path, reason } => write!(f, "cannot read tokenizer sidecar {path}: {reason}"),
+            Self::Read { path, reason } => {
+                write!(f, "cannot read tokenizer sidecar {path}: {reason}")
+            }
             Self::Malformed { reason } => write!(f, "tokenizer sidecar is malformed: {reason}"),
             Self::Missing { section } => write!(f, "tokenizer sidecar has no {section}"),
-            Self::UnsupportedModel { found } => write!(f, "unsupported tokenizer model type {found}, only BPE is implemented"),
-            Self::UnsupportedPreTokenizer { found } => write!(f, "unsupported pre-tokenizer {found}, only Metaspace is implemented"),
-            Self::UnsupportedNormalizer { found } => write!(f, "unsupported normalizer {found}, none is implemented"),
-            Self::UnsupportedPostProcessor { found } => write!(f, "unsupported post-processor {found}"),
-            Self::InvalidVocabulary { reason } => write!(f, "invalid tokenizer vocabulary: {reason}"),
-            Self::Engine { reason } => write!(f, "tokenizer engine rejected the vocabulary: {reason}"),
+            Self::UnsupportedModel { found } => write!(
+                f,
+                "unsupported tokenizer model type {found}, only BPE is implemented"
+            ),
+            Self::UnsupportedPreTokenizer { found } => write!(
+                f,
+                "unsupported pre-tokenizer {found}, only Metaspace is implemented"
+            ),
+            Self::UnsupportedNormalizer { found } => {
+                write!(f, "unsupported normalizer {found}, none is implemented")
+            }
+            Self::UnsupportedPostProcessor { found } => {
+                write!(f, "unsupported post-processor {found}")
+            }
+            Self::UnsupportedDecoder { found } => {
+                write!(f, "unsupported decoder {found}")
+            }
+            Self::InvalidVocabulary { reason } => {
+                write!(f, "invalid tokenizer vocabulary: {reason}")
+            }
+            Self::Engine { reason } => {
+                write!(f, "tokenizer engine rejected the vocabulary: {reason}")
+            }
             Self::Sidecar { reason } => write!(f, "sidecar verification failed: {reason}"),
         }
     }
@@ -75,7 +99,6 @@ impl From<SidecarError> for HfLoadError {
 #[derive(Debug)]
 pub struct LoadedHfTokenizer {
     pub tokenizer: HfBpeTokenizer,
-    pub pre_tokenizer: &'static str,
     pub tokenizer_json_sha256: String,
 }
 
@@ -86,12 +109,18 @@ fn object<'a>(value: &'a Value, section: &'static str) -> Result<&'a Value, HfLo
     Ok(value)
 }
 
-/// Reject any pre-tokenizer that is not the supported Metaspace configuration.
-fn check_pre_tokenizer(value: &Value) -> Result<&'static str, HfLoadError> {
+/// Read the pre-tokenizer configuration as `(metaspace, prepend_scheme, split)`.
+///
+/// `null` means no pre-tokenizer at all: no split and no `▁` prepend. The
+/// Mistral pre-#158 pipeline is exactly normalizer + null pre-tokenizer.
+fn check_pre_tokenizer(
+    value: Option<&Value>,
+) -> Result<(bool, HfPrependScheme, bool), HfLoadError> {
+    let Some(value) = value else {
+        return Ok((false, HfPrependScheme::Never, false));
+    };
     if value.is_null() {
-        return Err(HfLoadError::UnsupportedPreTokenizer {
-            found: "None".into(),
-        });
+        return Ok((false, HfPrependScheme::Never, false));
     }
     let kind = value
         .get("type")
@@ -102,9 +131,7 @@ fn check_pre_tokenizer(value: &Value) -> Result<&'static str, HfLoadError> {
     if kind != "Metaspace" {
         // A Sequence (e.g. ByteLevel then Metaspace) also lands here: it must be
         // implemented explicitly, not approximated by the first element.
-        return Err(HfLoadError::UnsupportedPreTokenizer {
-            found: kind.into(),
-        });
+        return Err(HfLoadError::UnsupportedPreTokenizer { found: kind.into() });
     }
     let replacement = value
         .get("replacement")
@@ -115,24 +142,131 @@ fn check_pre_tokenizer(value: &Value) -> Result<&'static str, HfLoadError> {
             found: format!("Metaspace with replacement {replacement:?}"),
         });
     }
-    // `split=true` and `prepend_scheme="always"` are what this engine implements.
-    // A different scheme is a different algorithm.
-    let scheme = value
+    let scheme = match value
         .get("prepend_scheme")
         .and_then(Value::as_str)
-        .unwrap_or("always");
-    if scheme != "always" {
-        return Err(HfLoadError::UnsupportedPreTokenizer {
-            found: format!("Metaspace with prepend_scheme {scheme:?}"),
-        });
-    }
+        .unwrap_or("always")
+    {
+        "always" => HfPrependScheme::Always,
+        "first" => HfPrependScheme::First,
+        "never" => HfPrependScheme::Never,
+        other => {
+            return Err(HfLoadError::UnsupportedPreTokenizer {
+                found: format!("Metaspace with prepend_scheme {other:?}"),
+            });
+        }
+    };
     let split = value.get("split").and_then(Value::as_bool).unwrap_or(true);
-    if !split {
-        return Err(HfLoadError::UnsupportedPreTokenizer {
-            found: "Metaspace with split=false".into(),
-        });
+    Ok((true, scheme, split))
+}
+
+/// Accept `null`/absent or the one supported normalizer,
+/// `Sequence[Prepend("▁"), Replace(" ", "▁")]`.
+fn check_normalizer(value: Option<&Value>) -> Result<Option<HfNormalizer>, HfLoadError> {
+    let Some(value) = value else {
+        return Ok(None);
+    };
+    if value.is_null() {
+        return Ok(None);
     }
-    Ok("Metaspace")
+    let found = value
+        .get("type")
+        .and_then(Value::as_str)
+        .unwrap_or("unknown")
+        .to_string();
+    if found != "Sequence" {
+        return Err(HfLoadError::UnsupportedNormalizer { found });
+    }
+    let Some(steps) = value.get("normalizers").and_then(Value::as_array) else {
+        return Err(HfLoadError::Malformed {
+            reason: "normalizer Sequence has no normalizers array".into(),
+        });
+    };
+    let prepend = steps.first().and_then(|s| {
+        (s.get("type").and_then(Value::as_str) == Some("Prepend"))
+            .then(|| s.get("prepend").and_then(Value::as_str).unwrap_or(""))
+    });
+    let replace = steps.get(1).and_then(|s| {
+        (s.get("type").and_then(Value::as_str) == Some("Replace")
+            && s.get("content").and_then(Value::as_str) == Some("\u{2581}")
+            && s.get("pattern")
+                .and_then(|p| p.get("String"))
+                .and_then(Value::as_str)
+                == Some(" "))
+        .then_some(())
+    });
+    if steps.len() == 2 && prepend == Some("\u{2581}") && replace.is_some() {
+        Ok(Some(HfNormalizer::PrependThenReplaceMetaspace))
+    } else {
+        Err(HfLoadError::UnsupportedNormalizer { found })
+    }
+}
+
+/// Decide the decoder's leading-space rule and reject any other decoder.
+///
+/// HF's `Strip(content=" ", start=1, stop=0)` removes exactly one leading space;
+/// a `Metaspace` decoder does the same. A `null`/absent decoder removes nothing.
+/// Only these shapes are implemented, since a different decoder changes the
+/// meaning of every id on output.
+fn check_decoder(value: Option<&Value>) -> Result<bool, HfLoadError> {
+    let Some(value) = value else {
+        return Ok(false);
+    };
+    if value.is_null() {
+        return Ok(false);
+    }
+    let kind = value
+        .get("type")
+        .and_then(Value::as_str)
+        .unwrap_or("unknown");
+    match kind {
+        "Metaspace" => Ok(true),
+        "Sequence" => {
+            // Replace then Strip: the Metaspace decoder emits one leading space,
+            // and Strip removes it.
+            let steps = value
+                .get("decoders")
+                .and_then(Value::as_array)
+                .ok_or_else(|| HfLoadError::Malformed {
+                    reason: "decoder Sequence has no decoders array".into(),
+                })?;
+            let types: Vec<&str> = steps
+                .iter()
+                .filter_map(|s| s.get("type").and_then(Value::as_str))
+                .collect();
+            let known = types
+                .iter()
+                .all(|t| matches!(*t, "Replace" | "ByteFallback" | "Fuse" | "Strip"));
+            // The engine maps `▁` to a space itself, so a Replace step must be
+            // exactly that mapping; anything else would decode differently.
+            let replace_ok = steps
+                .iter()
+                .filter(|s| s.get("type").and_then(Value::as_str) == Some("Replace"))
+                .all(|s| {
+                    s.get("pattern")
+                        .and_then(|p| p.get("String"))
+                        .and_then(Value::as_str)
+                        == Some("\u{2581}")
+                        && s.get("content").and_then(Value::as_str) == Some(" ")
+                });
+            let strips = steps.iter().any(|s| {
+                s.get("type").and_then(Value::as_str) == Some("Strip")
+                    && s.get("content").and_then(Value::as_str) == Some(" ")
+                    && s.get("start").and_then(Value::as_u64) == Some(1)
+                    && s.get("stop").and_then(Value::as_u64).unwrap_or(0) == 0
+            });
+            if known && replace_ok {
+                Ok(strips)
+            } else {
+                Err(HfLoadError::UnsupportedDecoder {
+                    found: types.join(","),
+                })
+            }
+        }
+        other => Err(HfLoadError::UnsupportedDecoder {
+            found: other.to_string(),
+        }),
+    }
 }
 
 /// Parse `tokenizer.json` text into a validated tokenizer.
@@ -152,52 +286,35 @@ pub fn parse(
         });
     }
 
-    let model = object(&document, "model")?.get("model").ok_or(HfLoadError::Missing {
-        section: "model",
-    })?;
-    let model_type = model
-        .get("type")
-        .and_then(Value::as_str)
-        .ok_or_else(|| HfLoadError::Malformed {
-            reason: "model has no string type".into(),
-        })?;
+    let model = object(&document, "model")?
+        .get("model")
+        .ok_or(HfLoadError::Missing { section: "model" })?;
+    let model_type =
+        model
+            .get("type")
+            .and_then(Value::as_str)
+            .ok_or_else(|| HfLoadError::Malformed {
+                reason: "model has no string type".into(),
+            })?;
     if model_type != "BPE" {
         return Err(HfLoadError::UnsupportedModel {
             found: model_type.into(),
         });
     }
 
-    let pre_tokenizer = check_pre_tokenizer(
-        document
-            .get("pre_tokenizer")
-            .ok_or(HfLoadError::Missing {
-                section: "pre_tokenizer",
-            })?,
-    )?;
-
-    if let Some(normalizer) = document.get("normalizer") {
-        if !normalizer.is_null() {
-            let found = normalizer
-                .get("type")
-                .and_then(Value::as_str)
-                .unwrap_or("unknown")
-                .to_string();
-            return Err(HfLoadError::UnsupportedNormalizer { found });
-        }
-    }
-    if let Some(post) = document.get("post_processor") {
-        if !post.is_null() {
-            let found = post
-                .get("type")
-                .and_then(Value::as_str)
-                .unwrap_or("unknown")
-                .to_string();
-            // A template processor would add special tokens itself; honouring BOS
-            // is the caller's option, so evaluating a template here would double
-            // the markers. Refuse rather than guess.
-            return Err(HfLoadError::UnsupportedPostProcessor { found });
-        }
-    }
+    let (metaspace, prepend_scheme, split) = check_pre_tokenizer(document.get("pre_tokenizer"))?;
+    let normalizer = check_normalizer(document.get("normalizer"))?;
+    let strip_leading_space = check_decoder(document.get("decoder"))?;
+    // Byte fallback changes how out-of-vocabulary bytes encode, so it is read
+    // from the model declaration rather than assumed.
+    let byte_fallback = model
+        .get("byte_fallback")
+        .and_then(Value::as_bool)
+        .unwrap_or(false);
+    // A template processor is not evaluated: `EncodeOptions` already controls
+    // BOS/EOS. It is accepted only when its single-sequence template is exactly
+    // the declared BOS/EOS around the sequence, which those options reproduce.
+    let template = check_post_processor(document.get("post_processor"))?;
 
     let vocab = model
         .get("vocab")
@@ -269,7 +386,10 @@ pub fn parse(
                     reason: format!("added token id {id} is outside the vocabulary"),
                 });
             }
-            let special = token.get("special").and_then(Value::as_bool).unwrap_or(false);
+            let special = token
+                .get("special")
+                .and_then(Value::as_bool)
+                .unwrap_or(false);
             if !special {
                 continue;
             }
@@ -309,24 +429,29 @@ pub fn parse(
         .map(|(id, t)| (t.piece.as_str(), id as u32))
         .collect();
 
-    let merges_json = model
-        .get("merges")
-        .and_then(Value::as_array)
-        .ok_or(HfLoadError::Missing {
-            section: "model.merges",
-        })?;
+    let merges_json =
+        model
+            .get("merges")
+            .and_then(Value::as_array)
+            .ok_or(HfLoadError::Missing {
+                section: "model.merges",
+            })?;
     let mut merges = Vec::with_capacity(merges_json.len());
     for entry in merges_json {
         // HF accepts both `[["a","b"], ...]` and `["a b", ...]`. Support both,
         // since a real Mistral file may use either.
         let (left, right) = match entry {
             Value::Array(parts) if parts.len() == 2 => {
-                let left = parts[0].as_str().ok_or_else(|| HfLoadError::InvalidVocabulary {
-                    reason: "merge left piece is not a string".into(),
-                })?;
-                let right = parts[1].as_str().ok_or_else(|| HfLoadError::InvalidVocabulary {
-                    reason: "merge right piece is not a string".into(),
-                })?;
+                let left = parts[0]
+                    .as_str()
+                    .ok_or_else(|| HfLoadError::InvalidVocabulary {
+                        reason: "merge left piece is not a string".into(),
+                    })?;
+                let right = parts[1]
+                    .as_str()
+                    .ok_or_else(|| HfLoadError::InvalidVocabulary {
+                        reason: "merge right piece is not a string".into(),
+                    })?;
                 (left.to_string(), right.to_string())
             }
             Value::String(pair) => {
@@ -340,7 +465,7 @@ pub fn parse(
             _ => {
                 return Err(HfLoadError::InvalidVocabulary {
                     reason: "merge entry is neither a pair nor a string".into(),
-                })
+                });
             }
         };
         let left_id = *lookup
@@ -348,29 +473,61 @@ pub fn parse(
             .ok_or_else(|| HfLoadError::InvalidVocabulary {
                 reason: format!("merge left piece {left:?} is not in the vocabulary"),
             })?;
-        let right_id = *lookup
-            .get(right.as_str())
-            .ok_or_else(|| HfLoadError::InvalidVocabulary {
-                reason: format!("merge right piece {right:?} is not in the vocabulary"),
-            })?;
+        let right_id =
+            *lookup
+                .get(right.as_str())
+                .ok_or_else(|| HfLoadError::InvalidVocabulary {
+                    reason: format!("merge right piece {right:?} is not in the vocabulary"),
+                })?;
         let merged = format!("{left}{right}");
-        let output = *lookup
-            .get(merged.as_str())
-            .ok_or_else(|| HfLoadError::InvalidVocabulary {
-                reason: format!("merged piece {merged:?} is not in the vocabulary"),
-            })?;
+        let output =
+            *lookup
+                .get(merged.as_str())
+                .ok_or_else(|| HfLoadError::InvalidVocabulary {
+                    reason: format!("merged piece {merged:?} is not in the vocabulary"),
+                })?;
         merges.push(((left_id, right_id), output));
     }
 
-    let tokenizer = HfBpeTokenizer::new(tokens, merges, specials, limits).map_err(|e| {
-        HfLoadError::Engine {
-            reason: e.to_string(),
-        }
+    let tokenizer = HfBpeTokenizer::with_pipeline(
+        tokens,
+        merges,
+        specials,
+        limits,
+        HfPipeline {
+            normalizer,
+            metaspace,
+            prepend_scheme,
+            split,
+            strip_leading_space,
+            byte_fallback,
+        },
+    )
+    .map_err(|e| HfLoadError::Engine {
+        reason: e.to_string(),
     })?;
+
+    if let Some(id) = template.prefix {
+        if specials.bos != Some(TokenId(id)) {
+            return Err(HfLoadError::UnsupportedPostProcessor {
+                found: format!(
+                    "TemplateProcessing adds token id {id} which is not the declared BOS"
+                ),
+            });
+        }
+    }
+    if let Some(id) = template.suffix {
+        if specials.eos != Some(TokenId(id)) {
+            return Err(HfLoadError::UnsupportedPostProcessor {
+                found: format!(
+                    "TemplateProcessing adds token id {id} which is not the declared EOS"
+                ),
+            });
+        }
+    }
 
     Ok(LoadedHfTokenizer {
         tokenizer,
-        pre_tokenizer,
         tokenizer_json_sha256: sha256,
     })
 }
@@ -389,4 +546,80 @@ pub fn load(
         reason: e.to_string(),
     })?;
     parse(&text, verified.sha256().to_string(), limits)
+}
+
+/// The special tokens a `TemplateProcessing` template wraps the sequence in.
+///
+/// `None` for each end means the template does not add a token there. The ids
+/// are checked against the declared BOS/EOS by [`parse`], because a template
+/// that adds something else cannot be reproduced by `EncodeOptions`.
+#[derive(Debug, Default, Clone, Copy)]
+struct TemplateSpecials {
+    prefix: Option<u32>,
+    suffix: Option<u32>,
+}
+
+/// Validate a post-processor template without evaluating it.
+///
+/// Only the shapes `EncodeOptions` can express are accepted: `$A`,
+/// `<bos> $A`, `$A <eos>` or `<bos> $A <eos>`, where each special token maps to
+/// exactly one id. Anything else is refused by name.
+fn check_post_processor(value: Option<&Value>) -> Result<TemplateSpecials, HfLoadError> {
+    let Some(value) = value else {
+        return Ok(TemplateSpecials::default());
+    };
+    if value.is_null() {
+        return Ok(TemplateSpecials::default());
+    }
+    let found = value
+        .get("type")
+        .and_then(Value::as_str)
+        .unwrap_or("unknown")
+        .to_string();
+    if found != "TemplateProcessing" {
+        return Err(HfLoadError::UnsupportedPostProcessor { found });
+    }
+    let unresolvable = || HfLoadError::UnsupportedPostProcessor {
+        found: "TemplateProcessing with an unresolvable special token".into(),
+    };
+    let single = value
+        .get("single")
+        .and_then(Value::as_array)
+        .ok_or_else(|| HfLoadError::Malformed {
+            reason: "TemplateProcessing has no single template".into(),
+        })?;
+    let special_ids = value.get("special_tokens").and_then(Value::as_object);
+    let resolve = |entry: &Value| -> Option<u32> {
+        let name = entry.get("SpecialToken")?.get("id")?.as_str()?;
+        let ids = special_ids?.get(name)?.get("ids")?.as_array()?;
+        if ids.len() != 1 {
+            return None;
+        }
+        u32::try_from(ids[0].as_u64()?).ok()
+    };
+    let is_sequence = |entry: &Value| {
+        entry
+            .get("Sequence")
+            .and_then(|s| s.get("id"))
+            .and_then(Value::as_str)
+            == Some("A")
+    };
+    match single.as_slice() {
+        [seq] if is_sequence(seq) => Ok(TemplateSpecials::default()),
+        [first, seq] if is_sequence(seq) => Ok(TemplateSpecials {
+            prefix: Some(resolve(first).ok_or_else(unresolvable)?),
+            suffix: None,
+        }),
+        [seq, last] if is_sequence(seq) => Ok(TemplateSpecials {
+            prefix: None,
+            suffix: Some(resolve(last).ok_or_else(unresolvable)?),
+        }),
+        [first, seq, last] if is_sequence(seq) => Ok(TemplateSpecials {
+            prefix: Some(resolve(first).ok_or_else(unresolvable)?),
+            suffix: Some(resolve(last).ok_or_else(unresolvable)?),
+        }),
+        _ => Err(HfLoadError::UnsupportedPostProcessor {
+            found: "TemplateProcessing with a template this engine cannot express".into(),
+        }),
+    }
 }
