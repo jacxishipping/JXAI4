@@ -5,9 +5,10 @@
 # release-classification rule. It fails closed: a missing artifact or an
 # unparseable file is a failure, never a skip.
 #
-# What this gate does NOT check is Mistral real-corpus parity. That is P0-5B and
-# has been measured and FAILED (docs/P0_5B_TOKENIZER_PARITY.md), so any claim of
-# real-world tokenizer parity remains out of scope here and would be false.
+# What this gate does NOT check is Mistral real-corpus parity. That is P0-5B:
+# measured FAILED at 50-51/84, then fixed and Verified at 84/84 against the
+# pinned asset (not Validated - see docs/P0_5B_TOKENIZER_PARITY.md). A claim of
+# *validated* real-world tokenizer parity remains out of scope and would be false.
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit 1
 
@@ -129,31 +130,45 @@ else
 fi
 
 echo
-echo "-- release classification: no real-world parity claim in the tree --"
-if grep -rniE "mistral (tokenizer )?parity (is )?(achieved|verified|validated)" docs/ crates/ 2>/dev/null | grep -v "not " | grep -q .; then
-  bad "a file claims achieved Mistral tokenizer parity; P0-5B is Failed and unachieved"
+echo "-- release classification: no validated real-world parity claim in the tree --"
+# Verified (84/84 against the pinned asset) is recorded; Validated is not, because
+# the corpus is partly reconstructed and the asset is not committed.
+if grep -rniE "mistral (tokenizer )?parity (is )?(achieved|validated)" docs/ crates/ 2>/dev/null | grep -v "not " | grep -q .; then
+  bad "a file claims validated Mistral tokenizer parity; P0-5B is Verified, not Validated"
 else
-  ok "no achieved real-corpus parity claim present"
+  ok "no validated real-corpus parity claim present"
 fi
 
 echo
-echo "-- P0-5B is Failed and is recorded as such --"
+echo "-- P0-5B is Verified, with the failure kept on record --"
 if grep -qi "P0-5B" V3_IMPLEMENTATION_PLAN.md; then
   ok "plan records the P0-5B split"
 else
   bad "plan does not mention P0-5B"
 fi
 # The failure must stay on record with its measurement, so a later pass of this
-# gate cannot read as parity having been achieved.
+# gate cannot read as the failure having been erased. The closure is asserted
+# separately and only as Verified.
 if grep -qE 'P0-5B.*(FAILED|Failed)' docs/P0_5B_TOKENIZER_PARITY.md 2>/dev/null; then
-  ok "P0-5B failure record present"
+  ok "historical P0-5B failure record retained"
 else
-  bad "docs/P0_5B_TOKENIZER_PARITY.md missing or no longer records the failure"
+  bad "docs/P0_5B_TOKENIZER_PARITY.md no longer records the historical failure"
+fi
+if grep -qE '84/84' docs/P0_5B_TOKENIZER_PARITY.md 2>/dev/null; then
+  ok "P0-5B closure measured at 84/84"
+else
+  bad "P0-5B closure measurement missing"
+fi
+if grep -qE 'P0-5B \| \*\*Verified\*\*' docs/API_BASELINE_PROVENANCE.md 2>/dev/null \
+   && ! grep -qE 'P0-5B \| \*\*Validated\*\*' docs/API_BASELINE_PROVENANCE.md 2>/dev/null; then
+  ok "P0-5B classified Verified, not Validated"
+else
+  bad "P0-5B classification is not Verified-only"
 fi
 
 echo
 if [ "$fail" -eq 0 ]; then
-  echo "P0-5A GATE: PASS (6/6 criteria; real-corpus parity is P0-5B, FAILED)"
+  echo "P0-5A GATE: PASS (6/6 criteria; real-corpus parity is P0-5B, VERIFIED 84/84, not Validated)"
 else
   echo "P0-5A GATE: FAIL ($fail check(s) failed)"
 fi
