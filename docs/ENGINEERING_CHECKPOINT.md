@@ -4,8 +4,8 @@ Recorded 2026-12-11. This is a **documented checkpoint, not a release**. Version
 `3.0.0` is untagged and unpublished; the release gate is closed.
 
 It supersedes the 2026-12-08 checkpoint at `55281bd`, which remains in git
-history and is not rewritten. Refreshed at `58cc26e` for the throughput
-harness addition (an example; no public API or snapshot change), following the
+history and is not rewritten. Refreshed at `58cc26e` and `e5df093` for the throughput
+harness additions (examples; no public API or snapshot change), following the
 rule that a Rust source change requires a new checkpoint. A new checkpoint is recorded because Rust sources
 and the v3 API baseline changed: the HF tokenizer pipeline now reproduces the
 pinned Mistral reference exactly (see `docs/P0_5B_TOKENIZER_PARITY.md`).
@@ -22,9 +22,9 @@ is explicitly authorized, so the checkpoint is recorded as data and verified by
 
 | Property | Value |
 |---|---|
-| Checkpoint commit | `58cc26e08045b10f465da25990c86e39a590702d` (`58cc26e`) |
-| Tree | `2c9eaaa7e36638364e901ad2441d564ee4e94a7c` |
-| Rust source fingerprint | `3414d0c7962b507d86c77a525f4b68e422eec8ccc14d67088ad070b691db0695` |
+| Checkpoint commit | `e5df093f500b63a4968d3d6693de87b39b746f73` (`e5df093`) |
+| Tree | `93c0650b320298281b5483f135a67ffc6380925e` |
+| Rust source fingerprint | `1e52b2d5ea82b2ead1f75f67accc1b5d8420dd3875b9dc4494f807a706a62a0e` |
 | Version | `3.0.0` |
 | Tags | **0** (tags pointing into this history) |
 | v3 snapshot aggregate sha256 | `8effac1c12f70be64be7fb6a1c062d7621a9e34a78ccce451ef003a7b136cfe8` |
