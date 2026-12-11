@@ -72,7 +72,9 @@ for d in docs/api docs/api-v2; do
   c=$(find "$d" -name '*.txt' | wc -l)
   [ "$c" -eq 26 ] && ok "$d intact ($c files)" || bad "$d expected 26 files, found $c"
 done
-[ "$(git tag | wc -l)" -eq 0 ] \
+# Count only tags pointing into this repository's history: a shared object
+# store can expose another repository's release tags, which are not ours.
+[ "$(git tag --merged HEAD | wc -l)" -eq 0 ] \
   && ok "0 tags (3.0.0 untagged, release gate closed)" \
   || bad "tags exist; publication requires explicit authorization"
 

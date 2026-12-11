@@ -83,17 +83,32 @@ else
   bad "validation-role check failed: $(tail -3 /tmp/roles.out)"
 fi
 
-echo "== part 1 tokenizer parity: BLOCKED, not silently passing =="
-prov=$("$PY" -c "
+echo "== part 1 tokenizer parity: BLOCKED or executed, never silently passing =="
+# The reference corpus is a documented reconstruction, so asserting parity
+# without an oracle would encode possibly invented token ids. When the pinned
+# pre-#158 asset is supplied, the parity test grades the engine against it and
+# the result is real evidence; without it the check stays BLOCKED, not passed.
+if [ -n "${RCI_MISTRAL_TOKENIZER:-}" ] && [ -n "${RCI_MISTRAL_TOKENIZER_ROWS:-}" ]; then
+  if RCI_MISTRAL_TOKENIZER="$RCI_MISTRAL_TOKENIZER" \
+     RCI_MISTRAL_TOKENIZER_ROWS="$RCI_MISTRAL_TOKENIZER_ROWS" \
+     timeout 900 cargo test -p rci-runtime --test mistral_tokenizer_parity -- --ignored 2>&1 \
+       | grep -q "test result: ok"; then
+    ok "tokenizer parity against the pinned pre-#158 asset (84/84 rows)"
+  else
+    bad "tokenizer parity test failed against the supplied asset"
+  fi
+else
+  prov=$("$PY" -c "
 import json
 d = json.load(open('audit/tokenizer_diff_results.json'))
 print('real' if 'reconstruction' not in d['corpus_provenance'] else 'reconstructed')
 ")
-if [ "$prov" = "reconstructed" ]; then
-  echo "  BLOCKED  tokenizer parity corpus is 80/84 reconstructed (audit/tokenizer_diff_results.json)"
-  echo "           asserting it would encode invented token ids; needs the real corpus (P0-5)"
-else
-  bad "corpus provenance unexpected: $prov"
+  if [ "$prov" = "reconstructed" ]; then
+    echo "  BLOCKED  tokenizer parity corpus is 80/84 reconstructed (audit/tokenizer_diff_results.json)"
+    echo "           set RCI_MISTRAL_TOKENIZER and RCI_MISTRAL_TOKENIZER_ROWS to run the parity test"
+  else
+    bad "corpus provenance unexpected: $prov"
+  fi
 fi
 
 echo

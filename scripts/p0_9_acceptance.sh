@@ -63,7 +63,10 @@ grep -q "Baseline staleness found during P0-9" docs/API_REVIEW.md \
   || bad "baseline staleness not documented"
 
 echo "== git tag stays empty until the owner approves publication =="
-tags=$(git tag | wc -l)
+# Tags are counted only when they point into this repository's history. A
+# shared object store (a worktree of a repo with its own release tags) makes
+# `git tag` list foreign tags, which are not this project's publications.
+tags=$(git tag --merged HEAD | wc -l)
 [ "$tags" -eq 0 ] && ok "0 tags (no publication)" || bad "$tags tag(s) exist without approval"
 
 echo "== item 1: Codestral end-to-end run is blocked, not claimed =="
