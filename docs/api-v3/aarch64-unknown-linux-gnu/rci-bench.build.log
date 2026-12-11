@@ -1,27 +1,27 @@
-   Compiling generic-array v0.14.7
    Compiling serde_core v1.0.229
    Compiling libc v0.2.191
+   Compiling generic-array v0.14.7
     Checking typenum v1.20.1
-   Compiling zmij v1.0.23
    Compiling rustix v0.38.44
+   Compiling zmij v1.0.23
     Checking bitflags v2.13.2
     Checking linux-raw-sys v0.4.15
-   Compiling serde v1.0.229
    Compiling serde_json v1.0.157
-    Checking itoa v1.0.19
+   Compiling serde v1.0.229
     Checking memchr v2.8.3
-    Checking rci-attention v3.0.0 (/root/.openclaw/workspace/coordinator/JXAI4/crates/rci-attention)
-    Checking cfg-if v1.0.5
-    Checking rci-quant v3.0.0 (/root/.openclaw/workspace/coordinator/JXAI4/crates/rci-quant)
-   Compiling rci-bench v3.0.0 (/root/.openclaw/workspace/coordinator/JXAI4/crates/rci-bench)
-    Checking cpufeatures v0.2.17
-    Checking memmap2 v0.9.12
+    Checking itoa v1.0.19
     Checking crypto-common v0.1.7
     Checking block-buffer v0.10.4
+    Checking rci-attention v3.0.0 (/home/ubuntu/.openclaw/workspace/coordinator/JXAI4/crates/rci-attention)
     Checking digest v0.10.7
+    Checking cpufeatures v0.2.17
+    Checking memmap2 v0.9.12
+    Checking rci-hardware v3.0.0 (/home/ubuntu/.openclaw/workspace/coordinator/JXAI4/crates/rci-hardware)
+    Checking rci-quant v3.0.0 (/home/ubuntu/.openclaw/workspace/coordinator/JXAI4/crates/rci-quant)
+    Checking cfg-if v1.0.5
     Checking sha2 v0.10.9
-    Checking rci-hardware v3.0.0 (/root/.openclaw/workspace/coordinator/JXAI4/crates/rci-hardware)
-    Checking rci-memory v3.0.0 (/root/.openclaw/workspace/coordinator/JXAI4/crates/rci-memory)
-    Checking rci-kernels v3.0.0 (/root/.openclaw/workspace/coordinator/JXAI4/crates/rci-kernels)
- Documenting rci-bench v3.0.0 (/root/.openclaw/workspace/coordinator/JXAI4/crates/rci-bench)
-    Finished `dev` profile [unoptimized] target(s) in 2.21s
+    Checking rci-kernels v3.0.0 (/home/ubuntu/.openclaw/workspace/coordinator/JXAI4/crates/rci-kernels)
+    Checking rci-memory v3.0.0 (/home/ubuntu/.openclaw/workspace/coordinator/JXAI4/crates/rci-memory)
+   Compiling rci-bench v3.0.0 (/home/ubuntu/.openclaw/workspace/coordinator/JXAI4/crates/rci-bench)
+ Documenting rci-bench v3.0.0 (/home/ubuntu/.openclaw/workspace/coordinator/JXAI4/crates/rci-bench)
+    Finished `dev` profile [unoptimized] target(s) in 4.76s

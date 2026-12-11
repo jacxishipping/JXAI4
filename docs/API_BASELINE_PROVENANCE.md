@@ -127,8 +127,8 @@ unregistered major or a missing directory, instead of silently falling back.
 | P0-5A | Implemented, **not** Validated |
 | P0-9 snapshot regeneration | Implemented / Verified-by-regeneration, **not** Validated |
 | x86_64 regeneration | Verified by regeneration |
-| aarch64 execution | **Executed under qemu-user emulation**, 461/461 test parity; **not** ARM-hardware validated — see `docs/AARCH64_QEMU_EXECUTION.md` |
-| P0-5B | **Failed** — asset available, implementation gap; see `docs/P0_5B_TOKENIZER_PARITY.md` |
+| aarch64 execution | **Executed under qemu-user emulation**, 465/465 test parity (461/461 at the 2026-12-08 checkpoint); **not** ARM-hardware validated — see `docs/AARCH64_QEMU_EXECUTION.md` |
+| P0-5B | **Verified** — engine reproduces 84/84 pinned reference rows on the pinned pre-#158 asset; the corpus is partly reconstructed, so this is not a Mistral-inference validation; see `docs/P0_5B_TOKENIZER_PARITY.md` |
 | Codestral logits | Deferred |
 
 Generated documentation is never runtime validation evidence. The release gate
@@ -147,3 +147,15 @@ This supersedes the Deferred classification on new evidence. It does not rewrite
 the earlier checkpoint: at `5797f4b` the "no asset" status was accurate for what
 was known then. Full record, including the asset-hash/revision trap that makes
 this comparison reproducible, in `docs/P0_5B_TOKENIZER_PARITY.md`.
+
+### P0-5B reclassification (2026-12-11)
+
+The engine now reproduces all 84 pinned reference rows on the pinned pre-#158
+asset (`sha256 fc4f0bd7...f25fc`), with `tokenizers 0.22.2` independently
+reproducing the same 84/84 before grading. The classification moves from
+**Failed** to **Verified** on that new evidence.
+
+It is deliberately not "Validated": 80 of the 84 corpus texts are a documented
+reconstruction, the asset is not committed, and no Mistral *inference* was run.
+The parity test (`crates/rci-runtime/tests/mistral_tokenizer_parity.rs`) is
+ignored by default and pinned by asset hash, refusing to re-baseline.

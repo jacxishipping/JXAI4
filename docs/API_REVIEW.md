@@ -200,3 +200,27 @@ renderer while keeping that claim would falsify provenance, which is worse than 
 known-stale baseline. Regeneration should happen on a host where the pinned CLI
 builds, and should be a single reviewed commit. The `QuantizedReport` line
 mismatch means that commit will not be a pure addition.
+
+## Baseline regenerated (2026-12-11)
+
+The staleness above is resolved by regeneration, not by editing the baseline.
+The pinned renderer now builds on this host (`openssl-sys 0.9.88` needs OpenSSL
+1.x headers; installing `libssl-dev`/`pkg-config` was the missing piece), so
+`docs/api-v3` was produced by the documented procedure:
+
+- `cargo-public-api 0.44.2`, `nightly-2025-03-01`, both `x86_64-unknown-linux-gnu`
+  and `aarch64-unknown-linux-gnu`, via `scripts/public_api_snapshot.py`.
+- `report.json` records the exact toolchain, renderer and
+  `rust_source_sha256 869a0e15...4877d7c`.
+
+Reason: the tokenizer pipeline work (P0-5B) added public items
+(`HfPipeline`, `HfNormalizer`, `HfPrependScheme`) and the runtime loader's
+`HfLoadError` gained a variant. The changes are additions plus one documented
+enum variant, and the regenerated baseline shows them explicitly instead of
+hiding them.
+
+Old aggregate of the 26 `*.txt` files: `6a30823f...924d6`.
+New aggregate: `8effac1c...6cfe8`.
+
+The `QuantizedReport` line mismatch noted above disappears in the regenerated
+baseline - it was a baseline error, as diagnosed, not a renderer difference.

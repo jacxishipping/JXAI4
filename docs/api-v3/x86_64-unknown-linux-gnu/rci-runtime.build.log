@@ -1,5 +1,5 @@
-    Checking rci-scheduler v3.0.0 (/root/.openclaw/workspace/coordinator/JXAI4/crates/rci-scheduler)
-    Checking rci-model v3.0.0 (/root/.openclaw/workspace/coordinator/JXAI4/crates/rci-model)
-    Checking rci-gguf v3.0.0 (/root/.openclaw/workspace/coordinator/JXAI4/crates/rci-gguf)
- Documenting rci-runtime v3.0.0 (/root/.openclaw/workspace/coordinator/JXAI4/crates/rci-runtime)
-    Finished `dev` profile [unoptimized] target(s) in 0.57s
+    Checking rci-model v3.0.0 (/home/ubuntu/.openclaw/workspace/coordinator/JXAI4/crates/rci-model)
+    Checking rci-gguf v3.0.0 (/home/ubuntu/.openclaw/workspace/coordinator/JXAI4/crates/rci-gguf)
+    Checking rci-scheduler v3.0.0 (/home/ubuntu/.openclaw/workspace/coordinator/JXAI4/crates/rci-scheduler)
+ Documenting rci-runtime v3.0.0 (/home/ubuntu/.openclaw/workspace/coordinator/JXAI4/crates/rci-runtime)
+    Finished `dev` profile [unoptimized] target(s) in 0.85s

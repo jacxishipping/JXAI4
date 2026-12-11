@@ -619,6 +619,8 @@ pub rci_runtime::hf_tokenizer::HfLoadError::Read::path: alloc::string::String
 pub rci_runtime::hf_tokenizer::HfLoadError::Read::reason: alloc::string::String
 pub rci_runtime::hf_tokenizer::HfLoadError::Sidecar
 pub rci_runtime::hf_tokenizer::HfLoadError::Sidecar::reason: alloc::string::String
+pub rci_runtime::hf_tokenizer::HfLoadError::UnsupportedDecoder
+pub rci_runtime::hf_tokenizer::HfLoadError::UnsupportedDecoder::found: alloc::string::String
 pub rci_runtime::hf_tokenizer::HfLoadError::UnsupportedModel
 pub rci_runtime::hf_tokenizer::HfLoadError::UnsupportedModel::found: alloc::string::String
 pub rci_runtime::hf_tokenizer::HfLoadError::UnsupportedNormalizer
@@ -641,7 +643,6 @@ impl core::marker::Unpin for rci_runtime::hf_tokenizer::HfLoadError
 impl core::panic::unwind_safe::RefUnwindSafe for rci_runtime::hf_tokenizer::HfLoadError
 impl core::panic::unwind_safe::UnwindSafe for rci_runtime::hf_tokenizer::HfLoadError
 pub struct rci_runtime::hf_tokenizer::LoadedHfTokenizer
-pub rci_runtime::hf_tokenizer::LoadedHfTokenizer::pre_tokenizer: &'static str
 pub rci_runtime::hf_tokenizer::LoadedHfTokenizer::tokenizer: rci_tokenizer::hf::HfBpeTokenizer
 pub rci_runtime::hf_tokenizer::LoadedHfTokenizer::tokenizer_json_sha256: alloc::string::String
 impl core::fmt::Debug for rci_runtime::hf_tokenizer::LoadedHfTokenizer

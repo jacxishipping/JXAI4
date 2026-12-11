@@ -1,5 +1,41 @@
 pub mod rci_tokenizer
 pub mod rci_tokenizer::hf
+pub enum rci_tokenizer::hf::HfNormalizer
+pub rci_tokenizer::hf::HfNormalizer::PrependThenReplaceMetaspace
+impl core::clone::Clone for rci_tokenizer::hf::HfNormalizer
+pub fn rci_tokenizer::hf::HfNormalizer::clone(&self) -> rci_tokenizer::hf::HfNormalizer
+impl core::cmp::Eq for rci_tokenizer::hf::HfNormalizer
+impl core::cmp::PartialEq for rci_tokenizer::hf::HfNormalizer
+pub fn rci_tokenizer::hf::HfNormalizer::eq(&self, other: &rci_tokenizer::hf::HfNormalizer) -> bool
+impl core::fmt::Debug for rci_tokenizer::hf::HfNormalizer
+pub fn rci_tokenizer::hf::HfNormalizer::fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for rci_tokenizer::hf::HfNormalizer
+impl core::marker::StructuralPartialEq for rci_tokenizer::hf::HfNormalizer
+impl core::marker::Freeze for rci_tokenizer::hf::HfNormalizer
+impl core::marker::Send for rci_tokenizer::hf::HfNormalizer
+impl core::marker::Sync for rci_tokenizer::hf::HfNormalizer
+impl core::marker::Unpin for rci_tokenizer::hf::HfNormalizer
+impl core::panic::unwind_safe::RefUnwindSafe for rci_tokenizer::hf::HfNormalizer
+impl core::panic::unwind_safe::UnwindSafe for rci_tokenizer::hf::HfNormalizer
+pub enum rci_tokenizer::hf::HfPrependScheme
+pub rci_tokenizer::hf::HfPrependScheme::Always
+pub rci_tokenizer::hf::HfPrependScheme::First
+pub rci_tokenizer::hf::HfPrependScheme::Never
+impl core::clone::Clone for rci_tokenizer::hf::HfPrependScheme
+pub fn rci_tokenizer::hf::HfPrependScheme::clone(&self) -> rci_tokenizer::hf::HfPrependScheme
+impl core::cmp::Eq for rci_tokenizer::hf::HfPrependScheme
+impl core::cmp::PartialEq for rci_tokenizer::hf::HfPrependScheme
+pub fn rci_tokenizer::hf::HfPrependScheme::eq(&self, other: &rci_tokenizer::hf::HfPrependScheme) -> bool
+impl core::fmt::Debug for rci_tokenizer::hf::HfPrependScheme
+pub fn rci_tokenizer::hf::HfPrependScheme::fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for rci_tokenizer::hf::HfPrependScheme
+impl core::marker::StructuralPartialEq for rci_tokenizer::hf::HfPrependScheme
+impl core::marker::Freeze for rci_tokenizer::hf::HfPrependScheme
+impl core::marker::Send for rci_tokenizer::hf::HfPrependScheme
+impl core::marker::Sync for rci_tokenizer::hf::HfPrependScheme
+impl core::marker::Unpin for rci_tokenizer::hf::HfPrependScheme
+impl core::panic::unwind_safe::RefUnwindSafe for rci_tokenizer::hf::HfPrependScheme
+impl core::panic::unwind_safe::UnwindSafe for rci_tokenizer::hf::HfPrependScheme
 pub enum rci_tokenizer::hf::HfTokenKind
 pub rci_tokenizer::hf::HfTokenKind::Control
 pub rci_tokenizer::hf::HfTokenKind::Normal
@@ -49,6 +85,7 @@ pub fn rci_tokenizer::hf::HfBpeTokenizer::retained_payload_bytes(&self) -> usize
 pub fn rci_tokenizer::hf::HfBpeTokenizer::token(&self, id: rci_tokenizer::TokenId) -> core::result::Result<&rci_tokenizer::hf::HfToken, rci_tokenizer::TokenizerError>
 pub fn rci_tokenizer::hf::HfBpeTokenizer::unknown_token(&self) -> core::option::Option<u32>
 pub fn rci_tokenizer::hf::HfBpeTokenizer::vocabulary_size(&self) -> u32
+pub fn rci_tokenizer::hf::HfBpeTokenizer::with_pipeline(tokens: alloc::vec::Vec<rci_tokenizer::hf::HfToken>, merges: alloc::vec::Vec<((u32, u32), u32)>, specials: rci_tokenizer::SpecialTokens, limits: rci_tokenizer::hf::HfBpeLimits, pipeline: rci_tokenizer::hf::HfPipeline) -> core::result::Result<Self, rci_tokenizer::TokenizerError>
 impl core::fmt::Debug for rci_tokenizer::hf::HfBpeTokenizer
 pub fn rci_tokenizer::hf::HfBpeTokenizer::fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl core::marker::Freeze for rci_tokenizer::hf::HfBpeTokenizer
@@ -57,6 +94,30 @@ impl core::marker::Sync for rci_tokenizer::hf::HfBpeTokenizer
 impl core::marker::Unpin for rci_tokenizer::hf::HfBpeTokenizer
 impl core::panic::unwind_safe::RefUnwindSafe for rci_tokenizer::hf::HfBpeTokenizer
 impl core::panic::unwind_safe::UnwindSafe for rci_tokenizer::hf::HfBpeTokenizer
+pub struct rci_tokenizer::hf::HfPipeline
+pub rci_tokenizer::hf::HfPipeline::byte_fallback: bool
+pub rci_tokenizer::hf::HfPipeline::metaspace: bool
+pub rci_tokenizer::hf::HfPipeline::normalizer: core::option::Option<rci_tokenizer::hf::HfNormalizer>
+pub rci_tokenizer::hf::HfPipeline::prepend_scheme: rci_tokenizer::hf::HfPrependScheme
+pub rci_tokenizer::hf::HfPipeline::split: bool
+pub rci_tokenizer::hf::HfPipeline::strip_leading_space: bool
+impl core::clone::Clone for rci_tokenizer::hf::HfPipeline
+pub fn rci_tokenizer::hf::HfPipeline::clone(&self) -> rci_tokenizer::hf::HfPipeline
+impl core::cmp::Eq for rci_tokenizer::hf::HfPipeline
+impl core::cmp::PartialEq for rci_tokenizer::hf::HfPipeline
+pub fn rci_tokenizer::hf::HfPipeline::eq(&self, other: &rci_tokenizer::hf::HfPipeline) -> bool
+impl core::default::Default for rci_tokenizer::hf::HfPipeline
+pub fn rci_tokenizer::hf::HfPipeline::default() -> Self
+impl core::fmt::Debug for rci_tokenizer::hf::HfPipeline
+pub fn rci_tokenizer::hf::HfPipeline::fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for rci_tokenizer::hf::HfPipeline
+impl core::marker::StructuralPartialEq for rci_tokenizer::hf::HfPipeline
+impl core::marker::Freeze for rci_tokenizer::hf::HfPipeline
+impl core::marker::Send for rci_tokenizer::hf::HfPipeline
+impl core::marker::Sync for rci_tokenizer::hf::HfPipeline
+impl core::marker::Unpin for rci_tokenizer::hf::HfPipeline
+impl core::panic::unwind_safe::RefUnwindSafe for rci_tokenizer::hf::HfPipeline
+impl core::panic::unwind_safe::UnwindSafe for rci_tokenizer::hf::HfPipeline
 pub struct rci_tokenizer::hf::HfToken
 pub rci_tokenizer::hf::HfToken::kind: rci_tokenizer::hf::HfTokenKind
 pub rci_tokenizer::hf::HfToken::piece: alloc::string::String
@@ -254,6 +315,42 @@ impl core::marker::Sync for rci_tokenizer::qwen::BpeTokenKind
 impl core::marker::Unpin for rci_tokenizer::qwen::BpeTokenKind
 impl core::panic::unwind_safe::RefUnwindSafe for rci_tokenizer::qwen::BpeTokenKind
 impl core::panic::unwind_safe::UnwindSafe for rci_tokenizer::qwen::BpeTokenKind
+pub enum rci_tokenizer::HfNormalizer
+pub rci_tokenizer::HfNormalizer::PrependThenReplaceMetaspace
+impl core::clone::Clone for rci_tokenizer::hf::HfNormalizer
+pub fn rci_tokenizer::hf::HfNormalizer::clone(&self) -> rci_tokenizer::hf::HfNormalizer
+impl core::cmp::Eq for rci_tokenizer::hf::HfNormalizer
+impl core::cmp::PartialEq for rci_tokenizer::hf::HfNormalizer
+pub fn rci_tokenizer::hf::HfNormalizer::eq(&self, other: &rci_tokenizer::hf::HfNormalizer) -> bool
+impl core::fmt::Debug for rci_tokenizer::hf::HfNormalizer
+pub fn rci_tokenizer::hf::HfNormalizer::fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for rci_tokenizer::hf::HfNormalizer
+impl core::marker::StructuralPartialEq for rci_tokenizer::hf::HfNormalizer
+impl core::marker::Freeze for rci_tokenizer::hf::HfNormalizer
+impl core::marker::Send for rci_tokenizer::hf::HfNormalizer
+impl core::marker::Sync for rci_tokenizer::hf::HfNormalizer
+impl core::marker::Unpin for rci_tokenizer::hf::HfNormalizer
+impl core::panic::unwind_safe::RefUnwindSafe for rci_tokenizer::hf::HfNormalizer
+impl core::panic::unwind_safe::UnwindSafe for rci_tokenizer::hf::HfNormalizer
+pub enum rci_tokenizer::HfPrependScheme
+pub rci_tokenizer::HfPrependScheme::Always
+pub rci_tokenizer::HfPrependScheme::First
+pub rci_tokenizer::HfPrependScheme::Never
+impl core::clone::Clone for rci_tokenizer::hf::HfPrependScheme
+pub fn rci_tokenizer::hf::HfPrependScheme::clone(&self) -> rci_tokenizer::hf::HfPrependScheme
+impl core::cmp::Eq for rci_tokenizer::hf::HfPrependScheme
+impl core::cmp::PartialEq for rci_tokenizer::hf::HfPrependScheme
+pub fn rci_tokenizer::hf::HfPrependScheme::eq(&self, other: &rci_tokenizer::hf::HfPrependScheme) -> bool
+impl core::fmt::Debug for rci_tokenizer::hf::HfPrependScheme
+pub fn rci_tokenizer::hf::HfPrependScheme::fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for rci_tokenizer::hf::HfPrependScheme
+impl core::marker::StructuralPartialEq for rci_tokenizer::hf::HfPrependScheme
+impl core::marker::Freeze for rci_tokenizer::hf::HfPrependScheme
+impl core::marker::Send for rci_tokenizer::hf::HfPrependScheme
+impl core::marker::Sync for rci_tokenizer::hf::HfPrependScheme
+impl core::marker::Unpin for rci_tokenizer::hf::HfPrependScheme
+impl core::panic::unwind_safe::RefUnwindSafe for rci_tokenizer::hf::HfPrependScheme
+impl core::panic::unwind_safe::UnwindSafe for rci_tokenizer::hf::HfPrependScheme
 pub enum rci_tokenizer::HfTokenKind
 pub rci_tokenizer::HfTokenKind::Control
 pub rci_tokenizer::HfTokenKind::Normal
@@ -459,6 +556,7 @@ pub fn rci_tokenizer::hf::HfBpeTokenizer::retained_payload_bytes(&self) -> usize
 pub fn rci_tokenizer::hf::HfBpeTokenizer::token(&self, id: rci_tokenizer::TokenId) -> core::result::Result<&rci_tokenizer::hf::HfToken, rci_tokenizer::TokenizerError>
 pub fn rci_tokenizer::hf::HfBpeTokenizer::unknown_token(&self) -> core::option::Option<u32>
 pub fn rci_tokenizer::hf::HfBpeTokenizer::vocabulary_size(&self) -> u32
+pub fn rci_tokenizer::hf::HfBpeTokenizer::with_pipeline(tokens: alloc::vec::Vec<rci_tokenizer::hf::HfToken>, merges: alloc::vec::Vec<((u32, u32), u32)>, specials: rci_tokenizer::SpecialTokens, limits: rci_tokenizer::hf::HfBpeLimits, pipeline: rci_tokenizer::hf::HfPipeline) -> core::result::Result<Self, rci_tokenizer::TokenizerError>
 impl core::fmt::Debug for rci_tokenizer::hf::HfBpeTokenizer
 pub fn rci_tokenizer::hf::HfBpeTokenizer::fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl core::marker::Freeze for rci_tokenizer::hf::HfBpeTokenizer
@@ -467,6 +565,30 @@ impl core::marker::Sync for rci_tokenizer::hf::HfBpeTokenizer
 impl core::marker::Unpin for rci_tokenizer::hf::HfBpeTokenizer
 impl core::panic::unwind_safe::RefUnwindSafe for rci_tokenizer::hf::HfBpeTokenizer
 impl core::panic::unwind_safe::UnwindSafe for rci_tokenizer::hf::HfBpeTokenizer
+pub struct rci_tokenizer::HfPipeline
+pub rci_tokenizer::HfPipeline::byte_fallback: bool
+pub rci_tokenizer::HfPipeline::metaspace: bool
+pub rci_tokenizer::HfPipeline::normalizer: core::option::Option<rci_tokenizer::hf::HfNormalizer>
+pub rci_tokenizer::HfPipeline::prepend_scheme: rci_tokenizer::hf::HfPrependScheme
+pub rci_tokenizer::HfPipeline::split: bool
+pub rci_tokenizer::HfPipeline::strip_leading_space: bool
+impl core::clone::Clone for rci_tokenizer::hf::HfPipeline
+pub fn rci_tokenizer::hf::HfPipeline::clone(&self) -> rci_tokenizer::hf::HfPipeline
+impl core::cmp::Eq for rci_tokenizer::hf::HfPipeline
+impl core::cmp::PartialEq for rci_tokenizer::hf::HfPipeline
+pub fn rci_tokenizer::hf::HfPipeline::eq(&self, other: &rci_tokenizer::hf::HfPipeline) -> bool
+impl core::default::Default for rci_tokenizer::hf::HfPipeline
+pub fn rci_tokenizer::hf::HfPipeline::default() -> Self
+impl core::fmt::Debug for rci_tokenizer::hf::HfPipeline
+pub fn rci_tokenizer::hf::HfPipeline::fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for rci_tokenizer::hf::HfPipeline
+impl core::marker::StructuralPartialEq for rci_tokenizer::hf::HfPipeline
+impl core::marker::Freeze for rci_tokenizer::hf::HfPipeline
+impl core::marker::Send for rci_tokenizer::hf::HfPipeline
+impl core::marker::Sync for rci_tokenizer::hf::HfPipeline
+impl core::marker::Unpin for rci_tokenizer::hf::HfPipeline
+impl core::panic::unwind_safe::RefUnwindSafe for rci_tokenizer::hf::HfPipeline
+impl core::panic::unwind_safe::UnwindSafe for rci_tokenizer::hf::HfPipeline
 pub struct rci_tokenizer::HfToken
 pub rci_tokenizer::HfToken::kind: rci_tokenizer::hf::HfTokenKind
 pub rci_tokenizer::HfToken::piece: alloc::string::String
