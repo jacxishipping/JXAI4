@@ -26,7 +26,7 @@ concurrency:
 
 jobs:
   prepare:
-    runs-on: ubuntu-24.04
+    runs-on: runcloud-standard-4
     timeout-minutes: 60
     env:
       CANDIDATE: ${{ inputs.candidate_sha }}
@@ -93,7 +93,7 @@ jobs:
   publish:
     if: inputs.publish
     needs: prepare
-    runs-on: ubuntu-24.04
+    runs-on: runcloud-standard-4
     timeout-minutes: 60
     environment: v2-release
     permissions:
